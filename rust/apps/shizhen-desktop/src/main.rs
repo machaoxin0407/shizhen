@@ -3,6 +3,8 @@
 mod app_update;
 mod clipboard;
 mod commands;
+#[cfg(windows)]
+mod mcp_queue;
 mod location;
 mod sniffer;
 mod state;
@@ -105,6 +107,8 @@ fn main() {
             state_setup.spawn_telemetry(handle.clone());
 
             if verify_sniffer.is_none() {
+                #[cfg(windows)]
+                mcp_queue::start(handle.clone(),state_setup.clone());
                 if let Some(main_win) = app.get_webview_window("main") {
                     let theme_pref = state_setup.prefs.lock().unwrap().theme.clone();
                     let chrome = win_chrome::probe_system_chrome(&main_win, &theme_pref);
@@ -306,7 +310,7 @@ async fn run_sniffer_self_test(
         saved_pixels: 0,
         saved_duration: String::new(),
         companion_files: vec![],
-        completed_at: None,
+        completed_at: None, mcp: false, transient: false,
     };
 
     let saved = engine

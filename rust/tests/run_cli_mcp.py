@@ -33,7 +33,7 @@ def run_json(cli: Path, args: list[str], env: dict[str, str], expect_code: int =
 
 
 def main():
-    pkg_dir = ROOT / "dist" / "\u62fe\u5e27-rust-v2.2.3"
+    pkg_dir = ROOT / "dist" / "\u62fe\u5e27-rust-v2.3.0"
     cli = pkg_dir / "shizhen-cli.exe"
     assert cli.is_file(), f"Missing packaged CLI: {cli}"
     assert (pkg_dir / "SKILL.md").is_file(), "Missing SKILL.md in release package"
@@ -161,6 +161,7 @@ def main():
                 tool_names = [t["name"] for t in tools_r["result"]["tools"]]
                 assert set(tool_names) == {
                     "shizhen_doctor", "shizhen_parse_links", "shizhen_inspect_media",
+                    "shizhen_queue_status", "shizhen_control_job",
                     "shizhen_download_media", "shizhen_probe_local_media", "shizhen_list_history",
                 }, tool_names
 

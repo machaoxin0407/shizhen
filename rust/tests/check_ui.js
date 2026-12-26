@@ -44,7 +44,7 @@ const window = {
         events["app:update-restarting"]();
         return;
       }
-      if (name === "bootstrap") return { appVersion: "2.2.3", prefs: {}, portableSetup: true };
+      if (name === "bootstrap") return { appVersion: "2.3.0", prefs: {}, portableSetup: true };
       if (name === "setup_engines") return "2026.12.12";
       if (name === "view_inspect_job") return {
         id: "new", phase: "Downloading", percent: 40, speed: { value: "0", unit: "KB/s" },
@@ -68,11 +68,12 @@ const load = new Function("window", "document", "events", "check", "noop", sourc
   showToast = noop;
   updateMaximizeIcon = syncSettingsUI = refreshCookieProfiles = applyNavLayout = applyAccentAndTheme = noop;
   const inspect = renderInspector;
+  const drawQueue = renderQueue;
   refreshDashboardFromBackend = renderQueue = renderDone = renderInspector = noop;
   handlePasteFromClipboard = noop;
   return (async () => {
     await init();
-    check($("status-version").textContent === "v2.2.3" && !window.updateCalls && !window.page, "offline by default");
+    check($("status-version").textContent === "v2.3.0" && !window.updateCalls && !window.page, "offline by default");
     await events["star-project:click"]();
     check(window.page === "star" && !window.updateCalls, "Star navigates only on request");
     await events["status-version:click"]();
@@ -81,10 +82,10 @@ const load = new Function("window", "document", "events", "check", "noop", sourc
     await events["app-check:click"]();
     check(!$("app-check").disabled && $("app-update-status").textContent === "offline","manual retry");
     window.offline=false;
-    window.release={version:"2.2.3",available:false};
+    window.release={version:"2.3.0",available:false};
     await events["app-check:click"]();
     check($("app-update-status").textContent.includes("最新正式版"),"up to date");
-    window.release={version:"2.3.0",available:true,notes:"<b>text</b>",size:4096};
+    window.release={version:"2.3.1",available:true,notes:"<b>text</b>",size:4096};
     await events["app-check:click"]();
     check($("app-download").hidden && $("app-notes").textContent === "<b>text</b>","no digest or unescaped html");
     window.release.digest="a".repeat(64);
@@ -92,15 +93,15 @@ const load = new Function("window", "document", "events", "check", "noop", sourc
     check(window.updateCalls===4 && !$("app-download").hidden,"deduplicated");
     $("app-auto").checked = true;
     events["app-auto:change"]();
-    await initUpdates("2.2.3");
-    check(window.updateCalls===4 && $("status-version").textContent.includes("2.3.0"),"daily cache");
+    await initUpdates("2.3.0");
+    check(window.updateCalls===4 && $("status-version").textContent.includes("2.3.1"),"daily cache");
     startPostActionCountdown("shutdown", 15);
     window.cancelUpgrade = true;
     await events["app-download:click"]();
     check(state.postActionTimer === null && !$("app-download").hidden && !releases.busy, "cancel and retry");
     window.cancelUpgrade = false;
     await events["app-download:click"]();
-    check(window.installs===2 && window.args.version==="2.3.0" && window.args.digest===window.release.digest &&
+    check(window.installs===2 && window.args.version==="2.3.1" && window.args.digest===window.release.digest &&
       !("directory" in window.args) && $("app-cancel").hidden && $("status-version").textContent==="正在重启", "in-place upgrade");
     releases.installing = releases.busy = false;
     switchPage("new");
@@ -190,7 +191,9 @@ const load = new Function("window", "document", "events", "check", "noop", sourc
     }
     startPostActionCountdown("shutdown", 15);
     check(state.postActionTimer !== null, "start timer");
-    await events["jobs:changed"]({ payload: [{ Id: "new", Phase: "Queued" }] });
+    await events["jobs:changed"]({ payload: [{ Id: "new", Phase: "Queued", Mcp: true, Quality: { Pixels: 720 } }] });
+    drawQueue();
+    check($("queue-list").innerHTML.includes(">MCP</span>"), "MCP queue source badge");
     check(state.postActionTimer === null, "cancel timer");
     state.activePage = "queue";
     state.selectedJobId = "new";

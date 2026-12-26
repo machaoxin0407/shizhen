@@ -198,7 +198,7 @@ fn test_links_and_metadata(c: &mut Counter, work: &Path) {
         magnet: None, direct: None, gallery: None, companions: None, clip: None, thumbnail: String::new(),
         directory: work.to_string_lossy().into_owned(), duration: String::new(), phase: Phase::Downloading,
         error: String::new(), percent: 45.0, file_path: String::new(), file_size: 0, saved_pixels: 0,
-        saved_duration: String::new(), companion_files: vec![], completed_at: None,
+        saved_duration: String::new(), companion_files: vec![], completed_at: None, mcp: false, transient: false,
     };
     store.save(&prefs, &[job.clone(), job.clone()]).unwrap();
     let loaded = store.load(&prefs.directory);
@@ -796,6 +796,6 @@ fn make_job(dir: &Path, source: Target, title: &str, quality: Quality) -> Job {
         saved_pixels: 0,
         saved_duration: String::new(),
         companion_files: vec![],
-        completed_at: None,
+        completed_at: None, mcp: false, transient: false,
     }
 }

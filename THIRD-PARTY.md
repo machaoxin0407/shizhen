@@ -1,4 +1,4 @@
-# 拾帧 v2.2.3 · 第三方组件
+# 拾帧 v2.3.0 · 第三方组件
 
 拾帧自有源码采用 [MIT](LICENSE)。本次 Windows x64 便携包包含应用、CLI、WebView2Loader.dll、依赖许可、下述 MPL 组件的源码和用户文档。第三方代码适用各自许可证。
 
@@ -6,14 +6,14 @@
 
 | 内容 | 版本与来源 | 在便携包中的位置 |
 | --- | --- | --- |
-| Rust crates | [Cargo.lock](https://github.com/machaoxin0407/shizhen/blob/v2.2.3/rust/Cargo.lock)，Windows GNU 目标。清单还涵盖构建期依赖。 | `licenses/components.json` 记录名称、版本、许可表达式、上游源码地址、SHA-256 和相应许可索引。具体文本和版权声明在 `licenses/Rust-dependencies.txt`。 |
+| Rust crates | [Cargo.lock](https://github.com/machaoxin0407/shizhen/blob/v2.3.0/rust/Cargo.lock)，Windows GNU 目标。清单还涵盖构建期依赖。 | `licenses/components.json` 记录名称、版本、许可表达式、上游源码地址、SHA-256 和相应许可索引。具体文本和版权声明在 `licenses/Rust-dependencies.txt`。 |
 | MPL-2.0 组件 | cssparser、cssparser-macros、dtoa-short、option-ext、selectors、Symphonia 及其相关库，共 19 个 Cargo 包。 | `sources/*.crate`，逐包 SHA-256 与 Cargo.lock 核对。 |
 | Rust 标准库与运行时 | [Rust](https://github.com/rust-lang/rust) 1.101.0、[MinGW-w64](https://github.com/mingw-w64/mingw-w64/tree/v14.0.0) | `licenses/rust/COPYRIGHT-library.html` 及相邻许可文件，`licenses/MinGW-w64-COPYING.txt`。 |
 | WebView2Loader.dll | [Microsoft.Web.WebView2 1.0.3800.47](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.3800.47) 的 x64 版本，SHA-256 已同 SDK 核对。浏览器运行时由系统单独提供。 | `licenses/WebView2-1.0.3800.47-LICENSE.txt` 和 `licenses/WebView2-1.0.3800.47-NOTICE.txt`。 |
 
 ### 获得 MPL 对应源码
 
-以上 MPL 组件均未修改，源码与二进制在同一个 ZIP 内，无需登记或另行申请。每个 `.crate` 都是 tar.gz 格式，可用 7-Zip 或 `tar -xf` 解开。组件源码按 [Mozilla Public License 2.0](https://www.mozilla.org/en-US/MPL/2.0/) 提供，全文在 `licenses/MPL-2.0.txt`，仓库中也有 [MPL 全文](https://github.com/machaoxin0407/shizhen/blob/v2.2.3/third-party/MPL-2.0.txt)。拾帧的 MIT 许可不改变这些组件的权利和义务。
+以上 MPL 组件均未修改，源码与二进制在同一个 ZIP 内，无需登记或另行申请。每个 `.crate` 都是 tar.gz 格式，可用 7-Zip 或 `tar -xf` 解开。组件源码按 [Mozilla Public License 2.0](https://www.mozilla.org/en-US/MPL/2.0/) 提供，全文在 `licenses/MPL-2.0.txt`，仓库中也有 [MPL 全文](https://github.com/machaoxin0407/shizhen/blob/v2.3.0/third-party/MPL-2.0.txt)。拾帧的 MIT 许可不改变这些组件的权利和义务。
 
 ### 声明文件来源
 

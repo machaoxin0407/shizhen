@@ -572,7 +572,7 @@ pub fn enqueue_job(
         saved_pixels: 0,
         saved_duration: String::new(),
         companion_files: vec![],
-        completed_at: None,
+        completed_at: None, mcp: false, transient: false,
     };
 
     let media = if let Some(cand_url) = req.sniffer_candidate_url {
@@ -583,18 +583,23 @@ pub fn enqueue_job(
         None
     };
 
+    insert_job(&app, &state, job, media)
+}
+
+pub(crate) fn insert_job(app: &AppHandle, state: &AppState, job: Job, media: Option<shizhen_hls::PageMedia>) -> Result<Job,String> {
     {
         // Check and insert atomically. Candidate URLs stay in the private session only.
         let mut jobs = state.jobs.lock().unwrap();
         let mut sessions = state.page_media.lock().unwrap();
         let candidate = media.as_ref().map(|m| m.address.as_str());
+        if jobs.iter().any(|old| old.id == job.id) { return Err("任务 ID 已存在".into()); }
         if jobs.iter().any(|old| {
             let existing = sessions.get(&old.id).map(|m| m.address.as_str());
             same_active_job(old, &job, existing, candidate)
         }) {
             return Err("该任务已在下载队列中，无需重复添加。".into());
         }
-        if job.magnet.is_some()
+        if !job.mcp && job.magnet.is_some()
             && let Some(cat) = state.magnet_catalogs.lock().unwrap().get(&job.source.url).cloned()
         {
             VideoEngine::prepare_magnet(&job, &cat).map_err(|e| e.to_string())?;
@@ -737,19 +742,30 @@ pub fn remove_job(
 ) -> Result<(), String> {
     let _guard = state.editing()?;
     let uid = Uuid::parse_str(&id).map_err(|_| "无效的任务 ID".to_string())?;
-    let was_running = state.cancels.lock().unwrap().contains_key(&uid);
-    state.cancel_job_token(uid);
-    if let Some(pm) = state.page_media.lock().unwrap().remove(&uid) {
-        pm.reader.release();
-    }
+    remove_by_id(&app, &state, uid, delete_temp, delete_files, false)
+}
+
+pub(crate) fn remove_by_id(
+    app: &AppHandle, state: &AppState, uid: Uuid, delete_temp: bool,
+    delete_files: Option<bool>, mcp_only: bool,
+) -> Result<(), String> {
+    // A late cancel must leave a newly finished output and history entry alone.
     let removed = {
         let mut jobs = state.jobs.lock().unwrap();
         if let Some(pos) = jobs.iter().position(|j| j.id == uid) {
+            if mcp_only && (!jobs[pos].mcp || jobs[pos].phase == Phase::Completed) {
+                return Err("只能取消未完成的 MCP 任务".into());
+            }
             Some(jobs.remove(pos))
         } else {
             None
         }
     };
+    let was_running = state.cancels.lock().unwrap().contains_key(&uid);
+    state.cancel_job_token(uid);
+    if let Some(pm) = state.page_media.lock().unwrap().remove(&uid) {
+        pm.reader.release();
+    }
     if let Some(job) = removed {
         if job.phase != Phase::Completed && delete_temp {
             clean_work_dir(&job, false);

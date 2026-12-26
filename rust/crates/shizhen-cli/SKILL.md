@@ -60,13 +60,13 @@ shizhen-cli.exe history --kind Video --query "旅行" --limit 10 --json
 
 ## Built-in Stdio MCP Server Configuration
 
-Add to any MCP client config (Claude Desktop / Cursor / Cherry Studio / Antigravity):
+Use a stable installation folder. Replace the example command with the absolute path of the CLI next to the current desktop executable. Restart the client’s stdio session after an upgrade.
 
 ```json
 {
   "mcpServers": {
     "shizhen": {
-      "command": "C:\\Path\\To\\拾帧-rust-v2.2.3\\shizhen-cli.exe",
+      "command": "C:\\Path\\To\\Shizhen\\shizhen-cli.exe",
       "args": ["mcp"]
     }
   }
@@ -80,3 +80,12 @@ Exposed MCP tools:
 4. `shizhen_download_media` — Download media/files with quality, clip, subtitle/cover/danmaku, proxy, and limit controls
 5. `shizhen_probe_local_media` — Probe local video/audio files in pure Rust (zero ffprobe)
 6. `shizhen_list_history` — Search completed downloads
+
+7. `shizhen_queue_status` — List unfinished MCP jobs or pass `jobId` for one job, including completed results
+8. `shizhen_control_job` — Pass `jobId` and `action` (`pause`, `resume`, `cancel`). Cancel removes partial data only. Manual desktop jobs cannot be controlled.
+
+### Desktop queue on Windows
+
+Open Shizhen using the same data directory. Send `shizhen_download_media` with `{"target":"https://example.org/video.mp4","waitForCompletion":false}`. After inspection the desktop accepts the task and returns `jobId`. Call `shizhen_queue_status` with `{"jobId":"<id>"}` and read `jobs[0]` for phase, bytes, speedBps, etaSec and final filePath. Use `shizhen_control_job` with `{"jobId":"<id>","action":"pause"}`. Wait for Paused before resuming. If a connection drops, check the queue before retrying.
+
+With the default `waitForCompletion:true`, the call waits for the saved file. If the desktop is closed when the request starts, the download runs independently. Async submission and live controls require the desktop. Desktop jobs use shared concurrency, bandwidth, proxy, cookies and thread settings. Remove per-request network overrides when using the queue. `syncHistory:false` keeps a desktop task in memory only, with the result available by ID for 90 seconds after completion. Such tasks cannot resume after app exit.

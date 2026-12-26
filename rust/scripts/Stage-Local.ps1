@@ -6,7 +6,7 @@ $Target = $env:CARGO_TARGET_DIR
 if (-not $Target) { $Target = Join-Path $env:LOCALAPPDATA 'shizhen-public-target' }
 $Bin = Join-Path $Target 'release'
 $Name = ([char]0x62FE).ToString() + [char]0x5E27
-$Dest = Join-Path $Root "dist\$Name-rust-v2.2.3"
+$Dest = Join-Path $Root "dist\$Name-rust-v2.3.0"
 $Zip = "$Dest-win-x64.zip"
 foreach ($path in @($Dest, $Zip, "$Zip.sha256")) {
     if (Test-Path -LiteralPath $path) { throw "Refusing to overwrite $path. Use a clean staging directory." }

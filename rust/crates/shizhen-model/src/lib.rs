@@ -555,6 +555,11 @@ pub struct Job {
     pub companion_files: Vec<String>,
     #[serde(default)]
     pub completed_at: Option<DateTime<Utc>>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub mcp: bool,
+    /// Visible during the current session only. Never written into state.json.
+    #[serde(skip)]
+    pub transient: bool,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

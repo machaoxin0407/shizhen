@@ -5,13 +5,13 @@
 //! structured JSON-RPC errors or MCP tool results with `isError: true`.
 
 use std::io::{BufRead, Write};
-use std::sync::Arc;
 
 use serde_json::{Value, json};
-use shizhen_model::Transfer;
+use shizhen_engine::queue::{self, Request};
+use uuid::Uuid;
 
 use crate::ops::{
-    APP_VERSION, DownloadParams, EnvOverrides, RuntimeEnv, op_doctor, op_download, op_history,
+    APP_VERSION, DownloadParams, EnvOverrides, RuntimeEnv, mcp_download, op_doctor, op_history,
     op_inspect, op_parse, op_probe,
 };
 
@@ -26,6 +26,7 @@ pub async fn run_stdio_server(base_overrides: EnvOverrides) -> i32 {
         }
     });
 
+    let mut downloads = tokio::task::JoinSet::new();
     while let Some(raw_line) = rx.recv().await {
         let line = raw_line.trim();
         if line.is_empty() {
@@ -52,6 +53,20 @@ pub async fn run_stdio_server(base_overrides: EnvOverrides) -> i32 {
             continue;
         };
 
+        while downloads.try_join_next().is_some() {}
+        if method == "tools/call" && params["name"] == "shizhen_download_media" {
+            if downloads.len() >= 32 {
+                write_json(
+                    &json!({"jsonrpc":"2.0","id":req_id,"error":{"code":-32000,"message":"Too many pending downloads"}}),
+                );
+                continue;
+            }
+            let ov = base_overrides.clone();
+            downloads.spawn(async move {
+                write_json(&handle_tool_call(&req_id, &params, &ov).await);
+            });
+            continue;
+        }
         let resp = match method {
             "initialize" => handle_initialize(&req_id, &params),
             "ping" => json!({ "jsonrpc": "2.0", "id": req_id, "result": {} }),
@@ -69,6 +84,7 @@ pub async fn run_stdio_server(base_overrides: EnvOverrides) -> i32 {
         };
         write_json(&resp);
     }
+    while downloads.join_next().await.is_some() {}
     0
 }
 
@@ -102,7 +118,7 @@ fn handle_initialize(id: &Value, params: &Value) -> Value {
                 "title": "拾帧 · 全能下载器",
                 "version": APP_VERSION
             },
-            "instructions": "Use shizhen_parse_links to extract URLs from messy share text, shizhen_inspect_media to preview qualities/files, shizhen_download_media to download video/audio/gallery/direct/torrent media to disk, shizhen_probe_local_media to inspect local files without ffprobe, and shizhen_list_history to check completed downloads."
+            "instructions": "Use shizhen_parse_links to extract URLs from messy share text, shizhen_inspect_media to preview qualities/files, shizhen_download_media to download video/audio/gallery/direct/torrent media to disk, shizhen_probe_local_media to inspect local files without ffprobe, and shizhen_list_history to check completed downloads. With the desktop running, use waitForCompletion=false to enqueue, shizhen_queue_status to monitor and shizhen_control_job to pause, resume or cancel."
         }
     })
 }
@@ -164,13 +180,24 @@ fn tool_definitions() -> Value {
                     "imageIndices": { "type": "array", "items": { "type": "integer" }, "description": "For galleries: specific 1-based image indices." },
                     "convertWebpToJpg": { "type": "boolean", "description": "For galleries: convert WebP images to JPG (default preserves original format)." },
                     "filenameTemplate": { "type": "string", "description": "Optional filename template using {title}, {author}, {site}, {quality}, {date}." },
-                    "proxy": { "type": "string", "description": "Optional HTTP or SOCKS5 proxy URL." },
-                    "speedLimitKbps": { "type": "integer", "description": "Optional speed limit in KB/s (0 = unlimited)." },
+                    "proxy": { "type": "string", "description": "Standalone only. Desktop queue uses the shared proxy." },
+                    "speedLimitKbps": { "type": "integer", "description": "Standalone only, KB/s (0 = unlimited). Desktop queue uses its shared limit." },
+                    "waitForCompletion": { "type": "boolean", "description": "Default true returns the saved file. False returns a jobId immediately after the running Windows desktop accepts the job. Use shizhen_queue_status and shizhen_control_job." },
                     "syncHistory": { "type": "boolean", "description": "Record completed download in Shizhen desktop history (default true)." }
                 },
                 "required": ["target"],
                 "additionalProperties": false
             }
+        },
+        {
+            "name": "shizhen_queue_status",
+            "description": "List active MCP downloads in the running desktop queue or query a specific MCP job including completion, bytes, speed, progress and ETA.",
+            "inputSchema":{"type":"object","properties":{"jobId":{"type":"string","format":"uuid"}},"additionalProperties":false}
+        },
+        {
+            "name": "shizhen_control_job",
+            "description": "Pause, resume or cancel an active MCP desktop download by ID. Cancel removes partial data. Never deletes completed files or controls manual tasks.",
+            "inputSchema":{"type":"object","properties":{"jobId":{"type":"string","format":"uuid"},"action":{"type":"string","enum":["pause","resume","cancel"]}},"required":["jobId","action"],"additionalProperties":false}
         },
         {
             "name": "shizhen_probe_local_media",
@@ -281,12 +308,15 @@ async fn handle_tool_call(id: &Value, params: &Value, base_ov: &EnvOverrides) ->
                     .get("saveDanmaku")
                     .and_then(Value::as_bool)
                     .unwrap_or(false),
-                file_indices: args.get("fileIndices").and_then(Value::as_array).map(|arr| {
-                    arr.iter()
-                        .filter_map(Value::as_u64)
-                        .map(|n| n as usize)
-                        .collect()
-                }),
+                file_indices: args
+                    .get("fileIndices")
+                    .and_then(Value::as_array)
+                    .map(|arr| {
+                        arr.iter()
+                            .filter_map(Value::as_u64)
+                            .map(|n| n as usize)
+                            .collect()
+                    }),
                 videos_only: args
                     .get("videosOnly")
                     .and_then(Value::as_bool)
@@ -314,10 +344,16 @@ async fn handle_tool_call(id: &Value, params: &Value, base_ov: &EnvOverrides) ->
             };
             match RuntimeEnv::init(&ov) {
                 Ok(env) => {
-                    let noop = Arc::new(|_: Transfer| {});
-                    op_download(&env, dp, noop)
+                    let wait = args
+                        .get("waitForCompletion")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(true);
+                    let overrides = ov.proxy_url.is_some()
+                        || ov.speed_limit_kbps.is_some()
+                        || ov.direct_threads.is_some()
+                        || ov.cookie_file.is_some();
+                    mcp_download(&env, dp, wait, overrides)
                         .await
-                        .map(|v| serde_json::to_value(v).unwrap())
                         .map_err(|e| (e.kind.code_str().into(), e.message))
                 }
                 Err(e) => Err((e.kind.code_str().into(), e.message)),
@@ -329,6 +365,9 @@ async fn handle_tool_call(id: &Value, params: &Value, base_ov: &EnvOverrides) ->
                 .map(|v| serde_json::to_value(v).unwrap())
                 .map_err(|e| (e.kind.code_str().into(), e.message))
         }
+        "shizhen_queue_status" | "shizhen_control_job" => queue_tool(name, &args, base_ov)
+            .await
+            .map_err(|msg| ("queue_error".into(), msg)),
         "shizhen_list_history" => {
             let kind = args.get("kind").and_then(Value::as_str).unwrap_or("all");
             let query = args.get("query").and_then(Value::as_str).unwrap_or("");
@@ -378,4 +417,32 @@ async fn handle_tool_call(id: &Value, params: &Value, base_ov: &EnvOverrides) ->
             })
         }
     }
+}
+
+async fn queue_tool(name: &str, args: &Value, ov: &EnvOverrides) -> Result<Value, String> {
+    let id = args
+        .get("jobId")
+        .map(|v| Uuid::parse_str(v.as_str().unwrap_or_default()).map_err(|_| "无效的任务 ID"))
+        .transpose()?;
+    let control = name == "shizhen_control_job";
+    let req = if control {
+        let action = serde_json::from_value(args["action"].clone())
+            .map_err(|_| "操作应为 pause、resume 或 cancel")?;
+        Request::Control(id.ok_or("请提供任务 ID")?, action)
+    } else if let Some(id) = id {
+        Request::Status(id)
+    } else {
+        Request::List
+    };
+    let dir = ov
+        .data_dir
+        .clone()
+        .unwrap_or_else(crate::ops::resolve_data_dir);
+    let rows = queue::call(&dir, req)
+        .await?
+        .ok_or("请先打开同一数据目录的拾帧桌面端")?;
+    if control && rows.is_empty() {
+        return Ok(json!({"ok":true,"jobId":id,"phase":"Cancelled"}));
+    }
+    Ok(json!({"ok":true,"jobs":rows}))
 }

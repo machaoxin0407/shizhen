@@ -91,6 +91,7 @@ pub struct AppState {
     pub quitting: AtomicBool,
     pub upgrade: tokio::sync::RwLock<bool>,
     pub pending_external: Mutex<Vec<String>>,
+    pub recent: Mutex<HashMap<Uuid, (std::time::Instant, shizhen_engine::queue::Status)>>,
 }
 
 impl AppState {
@@ -108,7 +109,7 @@ impl AppState {
         // across restarts and accidentally shut down the PC on the next day's download!
         if matches!(loaded.settings.post_action.as_str(), "sleep" | "shutdown") {
             loaded.settings.post_action = "none".into();
-            let _ = store.save(&loaded.settings, &loaded.jobs);
+            let _ = store.save_snapshot(&loaded.settings, &mut loaded.jobs);
         }
 
         // Safety (P0-3): reclaim any orphaned `.shizhen-*` temporary dirs left behind by crashes
@@ -130,7 +131,9 @@ impl AppState {
                     dirs.insert(PathBuf::from(&j.directory));
                 }
             }
+            let data = data_dir.clone();
             std::thread::spawn(move || {
+                let Ok(_hold) = shizhen_engine::state::work_guard(&data, true) else { return };
                 for d in dirs {
                     cleanup_orphan_work_dirs(&d, &active_ids);
                 }
@@ -169,6 +172,7 @@ impl AppState {
             quitting: AtomicBool::new(false),
             upgrade: tokio::sync::RwLock::new(false),
             pending_external: Mutex::new(initial_external),
+            recent: Mutex::default(),
         })
     }
 
@@ -180,10 +184,10 @@ impl AppState {
     }
 
     pub fn save_checked(&self) -> std::io::Result<()> {
-        let store = self.store.lock().unwrap();
+        let mut store = self.store.lock().unwrap();
         let prefs = self.prefs.lock().unwrap().clone();
-        let jobs = self.jobs.lock().unwrap().clone();
-        store.save(&prefs, &jobs)
+        let mut jobs = self.jobs.lock().unwrap();
+        store.save_snapshot(&prefs, &mut jobs)
     }
 
     pub fn persist(&self) {
@@ -236,7 +240,7 @@ impl AppState {
     }
 
     pub fn cancel_job_token(&self, id: Uuid) {
-        if let Some(tok) = self.cancels.lock().unwrap().remove(&id) {
+        if let Some(tok) = self.cancels.lock().unwrap().get(&id) {
             tok.cancel();
         }
         self.live_transfers.lock().unwrap().remove(&id);
@@ -257,6 +261,13 @@ impl AppState {
             let mut cooldown = 0u8;
             loop {
                 interval.tick().await;
+                let imported = {
+                    let mut store = state.store.lock().unwrap();
+                    let mut jobs = state.jobs.lock().unwrap();
+                    store.refresh(&mut jobs).unwrap_or(false)
+                };
+                if imported { state.emit_jobs(&app); }
+                state.recent.lock().unwrap().retain(|_, (time, _)| time.elapsed().as_secs() < 90);
                 // Publish each transition once, serialized with fresh progress for the same job.
                 let mut changed = false;
                 {
@@ -363,6 +374,7 @@ impl AppState {
                 job.phase = Phase::Downloading;
                 job.error.clear();
                 *running += 1;
+                self.cancels.lock().unwrap().insert(job.id, CancellationToken::new());
                 picked.push(job.clone());
             }
         }
@@ -376,8 +388,8 @@ impl AppState {
 
     async fn execute_job(self: Arc<Self>, app: AppHandle, mut job: Job) {
         let id = job.id;
-        let cancel = CancellationToken::new();
-        self.cancels.lock().unwrap().insert(id, cancel.clone());
+        // Keep the token registered by the scheduler even if paused before our first poll.
+        let cancel = self.cancels.lock().unwrap().get(&id).cloned().expect("scheduled worker");
         self.persist();
         self.emit_jobs(&app);
         self.refresh_tray(&app);
@@ -461,6 +473,12 @@ impl AppState {
                     j.companion_files = saved.companions;
                     j.completed_at = Some(Utc::now());
                     completed = Some((j.title.clone(), saved.bytes, j.file_path.clone()));
+                    if j.transient {
+                        self.recent.lock().unwrap().insert(id, (
+                            std::time::Instant::now(), shizhen_engine::queue::Status::new(j, None),
+                        ));
+                        jobs.retain(|j| j.id != id);
+                    }
                 }
             }
             Err(err) => {

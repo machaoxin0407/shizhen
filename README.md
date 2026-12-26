@@ -3,7 +3,7 @@
   <h1>拾帧 · 全能下载器</h1>
   <p><strong>YouTube · B 站（哔哩哔哩）· 抖音 · 小红书 · 快手</strong><br>
   粘贴链接或分享文案，下载 4K 视频、整套课程、播客和图集。也支持文件直链、磁力链接和 BT 种子。</p>
-  <p><a href="https://github.com/machaoxin0407/shizhen/releases/download/v2.2.3/shizhen-v2.2.3-windows-x64.zip"><strong>⬇ 下载 Windows x64 便携版</strong></a>　·　<a href="#开始使用">首次配置</a>　·　<a href="#支持平台">支持平台</a>　·　<a href="#下载队列">下载队列</a></p>
+  <p><a href="https://github.com/machaoxin0407/shizhen/releases/download/v2.3.0/shizhen-v2.3.0-windows-x64.zip"><strong>⬇ 下载 Windows x64 便携版</strong></a>　·　<a href="#开始使用">首次配置</a>　·　<a href="#支持平台">支持平台</a>　·　<a href="#下载队列">下载队列</a></p>
 </div>
 
 <picture>
@@ -58,7 +58,7 @@
 
 ### Windows x64 便携版 · 免安装
 
-1. 在 [Releases](https://github.com/machaoxin0407/shizhen/releases/tag/v2.2.3) 下载 **shizhen-v2.2.3-windows-x64.zip**，用同页的 SHA256SUMS.txt 核对下载。Source code 是给开发者的源码包。
+1. 在 [Releases](https://github.com/machaoxin0407/shizhen/releases/tag/v2.3.0) 下载 **shizhen-v2.3.0-windows-x64.zip**，用同页的 SHA256SUMS.txt 核对下载。Source code 是给开发者的源码包。
 2. 退出旧版，把 ZIP 完整解压到一个有写入权限的新文件夹，双击「拾帧.exe」。需要 [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。
 3. 首次在「新建下载」点击 **获取并校验**，从 GitHub 和 gyan.dev 获取约 139 MiB 的媒体工具。成功后可直接使用。每个文件经过长度和 SHA-256 检查，保存在程序旁的 `engine` 目录。支持[离线配置](docs/ENGINE-SETUP.txt)。
 4. 按 **Ctrl + V** 粘贴链接，选择格式，点击「开始下载」。已有用户建议先备份本地记录。便携版免安装，记录和设置仍保存在当前 Windows 用户目录。
@@ -96,7 +96,13 @@ $env:SHIZHEN_ENGINE_DIR = (Resolve-Path .\engine).Path
 & "$bin\shizhen-cli.exe" probe "D:\Media\demo.mp4" --json
 ```
 
-单次调用可用 `--json`，需要逐条接收下载进度时用 `--ndjson`。`shizhen-cli.exe mcp` 启动本地标准输入输出服务。它能读取历史、探测文件和发起下载，只应接入可信客户端。[查看命令示例和六个 MCP 工具](rust/crates/shizhen-cli/SKILL.md)
+单次调用可用 `--json`，需要逐条接收下载进度时用 `--ndjson`。`shizhen-cli.exe mcp` 启动本地标准输入输出服务。它能读取历史、探测文件和发起下载，只应接入可信客户端。[查看命令示例和八个 MCP 工具](rust/crates/shizhen-cli/SKILL.md)
+
+**让 AI 和你共用下载队列**。打开 Windows 桌面端后，Agent 调用 `shizhen_download_media`，解析成功的任务会带着「MCP」标记进入队列，共享并发数和限速。你可以在桌面暂停、继续、取消和定位文件。
+
+- 把 MCP 客户端的启动命令指向与当前 `拾帧.exe` 同目录的 `shizhen-cli.exe`，参数填 `mcp`。更新后重连客户端，确认 `initialize` 返回的版本。
+- 默认等待下载完成并返回文件路径。需要立即拿到任务 ID 时，在请求里加 `"waitForCompletion": false`。用 `shizhen_queue_status` 查看进度，用 `shizhen_control_job` 暂停、继续或取消 MCP 任务。
+- 两端需要使用同一个数据目录。关闭桌面端后，默认调用仍能独立下载，下次打开拾帧可查看完成记录。独立模式不提供桌面队列控制。
 
 ## 隐私与使用边界
 

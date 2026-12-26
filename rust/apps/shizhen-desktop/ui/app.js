@@ -2448,6 +2448,7 @@ function renderQueue() {
           <div class="a-row-main">
             <div class="a-row-title" title="${esc(j.Title)}">${esc(j.Title)}</div>
             <div class="a-row-meta">
+              ${j.Mcp ? '<span class="a-pill accent">MCP</span>' : ""}
               <span class="a-pill ${pillCls}">${esc(qualityBadgeText(j.Quality))}</span>
               <span class="a-live-meta">${esc(buildQueueMetaText(j, p))}</span>
             </div>
@@ -2529,7 +2530,7 @@ async function renderDone() {
   }
 
   box.innerHTML = vm.items.map((it) => {
-    const info = [it.qualityBadge, it.duration, it.fileSizeLabel, it.completedLabel].filter(Boolean).join("  ·  ");
+    const info = [it.mcp ? "MCP" : "", it.qualityBadge, it.duration, it.fileSizeLabel, it.completedLabel].filter(Boolean).join("  ·  ");
     const sel = state.selectedJobId === it.id ? "selected" : "";
     const thumbHtml = it.thumbnail && !it.thumbnail.endsWith("/logo.png")
       ? `<img src="${esc(it.thumbnail)}" referrerpolicy="no-referrer" loading="lazy" alt="" />`

@@ -16,7 +16,7 @@ import bt_fixture
 
 
 def main():
-    cli = ROOT / "dist" / "拾帧-rust-v2.2.3" / "shizhen-cli.exe"
+    cli = ROOT / "dist" / "拾帧-rust-v2.3.0" / "shizhen-cli.exe"
     with ExitStack() as stack:
         home = stack.enter_context(tempfile.TemporaryDirectory())
         swarm = stack.enter_context(bt_fixture.LocalSwarm())

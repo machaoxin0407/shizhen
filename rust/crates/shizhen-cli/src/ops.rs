@@ -100,7 +100,8 @@ impl CliError {
                     || m.contains("付费")
                 {
                     ExitKind::UnsupportedOrAuth
-                } else if m.contains("不存在") || m.contains("无法读取") || m.contains("无法打开") {
+                } else if m.contains("不存在") || m.contains("无法读取") || m.contains("无法打开")
+                {
                     ExitKind::IoOrNotFound
                 } else {
                     ExitKind::NetworkOrEngine
@@ -456,7 +457,9 @@ enum ResolvedInput {
 fn resolve_input(raw: &str) -> CliResult<ResolvedInput> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
-        return Err(CliError::invalid("请提供网址、分享文案、磁力链接或 .torrent 文件路径。"));
+        return Err(CliError::invalid(
+            "请提供网址、分享文案、磁力链接或 .torrent 文件路径。",
+        ));
     }
     let p = Path::new(trimmed);
     if p.is_file()
@@ -481,7 +484,9 @@ fn resolve_input(raw: &str) -> CliResult<ResolvedInput> {
         return Ok(ResolvedInput::Url(first));
     }
     if invalid_mags > 0 {
-        return Err(CliError::invalid("磁力链接格式不完整，请提供完整的 magnet:? 链接。"));
+        return Err(CliError::invalid(
+            "磁力链接格式不完整，请提供完整的 magnet:? 链接。",
+        ));
     }
     Err(CliError::invalid(format!(
         "无法识别输入目标（既不是有效链接也不是 .torrent 文件）：{trimmed}"
@@ -629,6 +634,138 @@ pub async fn op_download(
     params: DownloadParams,
     on_progress: Arc<dyn Fn(Transfer) + Send + Sync>,
 ) -> CliResult<DownloadOut> {
+    let _worker = shizhen_engine::state::work_guard(&env.data_dir, false)
+        .map_err(|e| CliError::io(e.to_string()))?;
+    let keep = params.sync_history;
+    let job = prepare_job(env, params).await?;
+    execute(env, job, keep, on_progress).await
+}
+
+async fn execute(
+    env: &RuntimeEnv,
+    mut job: Job,
+    keep: bool,
+    on_progress: Arc<dyn Fn(Transfer) + Send + Sync>,
+) -> CliResult<DownloadOut> {
+    let saved = env
+        .engine
+        .download_cancellable(&job, on_progress, None, CancellationToken::new())
+        .await
+        .map_err(CliError::from_engine)?;
+    job.phase = Phase::Completed;
+    job.percent = 100.;
+    job.file_path = saved.path;
+    job.file_size = saved.bytes;
+    job.saved_pixels = saved.pixels;
+    job.saved_duration = saved.duration;
+    job.companion_files = saved.companions;
+    job.completed_at = Some(Utc::now());
+    let out = download_result(&job);
+    if keep {
+        StateStore::new(&env.data_dir)
+            .append_completed(job)
+            .map_err(|e| {
+                CliError::io(format!(
+                    "文件已保存到 {}，历史记录写入失败：{e}",
+                    out.file_path
+                ))
+            })?;
+    }
+    Ok(out)
+}
+
+fn download_result(job: &Job) -> DownloadOut {
+    DownloadOut {
+        ok: true,
+        kind: format!("{:?}", job.quality.effective_kind()).to_ascii_lowercase(),
+        title: job.title.clone(),
+        site: job.site.clone(),
+        quality: if job.magnet.is_some() {
+            "原文件".into()
+        } else {
+            quality_badge(&job.quality)
+        },
+        file_path: job.file_path.clone(),
+        bytes: job.file_size,
+        size_label: display::size(job.file_size as f64),
+        pixels: job.saved_pixels,
+        duration: job.saved_duration.clone(),
+        companions: job.companion_files.clone(),
+        directory: job.directory.clone(),
+    }
+}
+
+pub async fn mcp_download(
+    env: &RuntimeEnv,
+    params: DownloadParams,
+    wait: bool,
+    overrides: bool,
+) -> CliResult<serde_json::Value> {
+    use serde_json::json;
+    use shizhen_engine::queue::{Request, call};
+    let _worker = shizhen_engine::state::work_guard(&env.data_dir, false)
+        .map_err(|e| CliError::io(e.to_string()))?;
+    let keep = params.sync_history;
+    let desktop = call(&env.data_dir, Request::List)
+        .await
+        .map_err(CliError::io)?
+        .is_some();
+    if !desktop && !wait {
+        return Err(CliError::invalid(
+            "异步入队需要先启动同一数据目录的拾帧桌面端",
+        ));
+    }
+    if desktop && overrides {
+        return Err(CliError::invalid(
+            "桌面队列使用统一网络设置。请移除单独的代理、限速、Cookie 或线程参数，或退出桌面端后独立下载。",
+        ));
+    }
+    let mut job = prepare_job(env, params).await?;
+    job.mcp = true;
+    let id = job.id;
+    if !desktop {
+        let result = execute(env, job, keep, Arc::new(|_| {})).await?;
+        let mut value = json!(result);
+        value["jobId"] = json!(id);
+        value["mode"] = json!("standalone");
+        return Ok(value);
+    }
+    let mut request = Request::Submit(Box::new(job.clone()), keep);
+    loop {
+        let status = call(&env.data_dir, request)
+            .await
+            .map_err(|e| CliError::io(format!("{e}（任务 {id}）")))?
+            .and_then(|mut rows| rows.pop())
+            .ok_or_else(|| CliError::io(format!("桌面端已退出，请重新打开并检查任务 {id}")))?;
+        if !wait {
+            return Ok(json!({"ok":true,"mode":"desktop","jobId":id,"phase":status.phase}));
+        }
+        match status.phase {
+            Phase::Completed => {
+                job.file_path = status.file_path;
+                job.file_size = status.bytes;
+                job.saved_pixels = status.pixels;
+                job.saved_duration = status.duration;
+                job.companion_files = status.companions;
+                let mut value = json!(download_result(&job));
+                value["jobId"] = json!(id);
+                value["mode"] = json!("desktop");
+                return Ok(value);
+            }
+            Phase::Failed => {
+                return Err(CliError {
+                    kind: ExitKind::NetworkOrEngine,
+                    message: format!("{}（任务 {id}）", status.error),
+                });
+            }
+            _ => {}
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(600)).await;
+        request = Request::Status(id);
+    }
+}
+
+async fn prepare_job(env: &RuntimeEnv, params: DownloadParams) -> CliResult<Job> {
     let dir = params
         .directory
         .as_deref()
@@ -638,6 +775,10 @@ pub async fn op_download(
         .unwrap_or_else(|| env.prefs.directory.clone());
     fs::create_dir_all(&dir).map_err(|_| CliError::io(format!("无法创建输出目录：{dir}")))?;
 
+    let dir = std::path::absolute(&dir)
+        .map_err(|e| CliError::io(e.to_string()))?
+        .to_string_lossy()
+        .into_owned();
     let tpl = params
         .filename_template
         .clone()
@@ -649,19 +790,14 @@ pub async fn op_download(
         ResolvedInput::TorrentFile(path) => {
             let (cat, reference) =
                 VideoEngine::load_torrent_file(&path).map_err(CliError::from_engine)?;
-            download_magnet_catalog(
-                env,
+            prepare_catalog(
                 reference,
                 cat,
                 dir,
                 tpl,
                 params.file_indices,
                 params.videos_only,
-                params.sync_history,
-                on_progress,
-                cancel,
             )
-            .await
         }
         ResolvedInput::Magnet(url) => {
             let reference = MagnetReference::parse(&url).map_err(CliError::from_engine)?;
@@ -670,19 +806,14 @@ pub async fn op_download(
                 .get_magnet_files(&reference.url, cancel.clone())
                 .await
                 .map_err(CliError::from_engine)?;
-            download_magnet_catalog(
-                env,
+            prepare_catalog(
                 reference,
                 cat,
                 dir,
                 tpl,
                 params.file_indices,
                 params.videos_only,
-                params.sync_history,
-                on_progress,
-                cancel,
             )
-            .await
         }
         ResolvedInput::Url(url) => {
             let target = Target {
@@ -747,12 +878,21 @@ pub async fn op_download(
                         message: "未能从该页面找到可下载的媒体流。".into(),
                     });
                 }
-                let q = select_quality(&probe.formats, &params.quality, env.prefs.preferred_pixels)?;
+                let q =
+                    select_quality(&probe.formats, &params.quality, env.prefs.preferred_pixels)?;
                 (q, None, probe.direct.clone())
             };
 
-            let clip = match params.clip.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
-                Some(spec) => parse_clip_spec(spec, (probe.duration_seconds > 0.0).then_some(probe.duration_seconds))?,
+            let clip = match params
+                .clip
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
+                Some(spec) => parse_clip_spec(
+                    spec,
+                    (probe.duration_seconds > 0.0).then_some(probe.duration_seconds),
+                )?,
                 None => None,
             };
 
@@ -778,7 +918,7 @@ pub async fn op_download(
             .normalize();
             let companions = comp.has_any().then_some(comp);
 
-            let mut job = Job {
+            let job = Job {
                 id: Uuid::new_v4(),
                 source: target,
                 title: title.clone(),
@@ -803,58 +943,23 @@ pub async fn op_download(
                 saved_duration: String::new(),
                 companion_files: vec![],
                 completed_at: None,
+                mcp: false,
+                transient: false,
             };
 
-            let saved = env
-                .engine
-                .download_cancellable(&job, on_progress, None, cancel)
-                .await
-                .map_err(CliError::from_engine)?;
-
-            job.phase = Phase::Completed;
-            job.percent = 100.0;
-            job.file_path = saved.path.clone();
-            job.file_size = saved.bytes;
-            job.saved_pixels = saved.pixels;
-            job.saved_duration = saved.duration.clone();
-            job.companion_files = saved.companions.clone();
-            job.completed_at = Some(Utc::now());
-
-            if params.sync_history {
-                record_completed_job(env, job);
-            }
-
-            Ok(DownloadOut {
-                ok: true,
-                kind: format!("{:?}", quality.effective_kind()).to_ascii_lowercase(),
-                title,
-                site,
-                quality: quality_badge(&quality),
-                file_path: saved.path,
-                bytes: saved.bytes,
-                size_label: display::size(saved.bytes as f64),
-                pixels: saved.pixels,
-                duration: saved.duration,
-                companions: saved.companions,
-                directory: dir,
-            })
+            Ok(job)
         }
     }
 }
 
-#[allow(clippy::too_many_arguments)]
-async fn download_magnet_catalog(
-    env: &RuntimeEnv,
+fn prepare_catalog(
     reference: MagnetReference,
     cat: MagnetCatalog,
     dir: String,
     tpl: String,
     file_indices: Option<Vec<usize>>,
     videos_only: bool,
-    sync_history: bool,
-    on_progress: Arc<dyn Fn(Transfer) + Send + Sync>,
-    cancel: CancellationToken,
-) -> CliResult<DownloadOut> {
+) -> CliResult<Job> {
     let indices: Vec<usize> = if let Some(wanted) = file_indices
         && !wanted.is_empty()
     {
@@ -876,7 +981,7 @@ async fn download_magnet_catalog(
     }
 
     let title = file_title(&cat.name, 120);
-    let mut job = Job {
+    let job = Job {
         id: Uuid::new_v4(),
         source: Target::new(reference.url),
         title: title.clone(),
@@ -901,50 +1006,15 @@ async fn download_magnet_catalog(
         saved_duration: String::new(),
         companion_files: vec![],
         completed_at: None,
+        mcp: false,
+        transient: false,
     };
 
     VideoEngine::prepare_magnet(&job, &cat).map_err(CliError::from_engine)?;
-    let saved = env
-        .engine
-        .download_magnet(&job, Some(&cat), on_progress, cancel)
-        .await
-        .map_err(CliError::from_engine)?;
-
-    job.phase = Phase::Completed;
-    job.percent = 100.0;
-    job.file_path = saved.path.clone();
-    job.file_size = saved.bytes;
-    job.saved_pixels = saved.pixels;
-    job.saved_duration = saved.duration.clone();
-    job.companion_files = saved.companions.clone();
-    job.completed_at = Some(Utc::now());
-
-    if sync_history {
-        record_completed_job(env, job);
-    }
-
-    Ok(DownloadOut {
-        ok: true,
-        kind: "magnet".into(),
-        title,
-        site: "BitTorrent".into(),
-        quality: "原文件".into(),
-        file_path: saved.path,
-        bytes: saved.bytes,
-        size_label: display::size(saved.bytes as f64),
-        pixels: saved.pixels,
-        duration: saved.duration,
-        companions: saved.companions,
-        directory: dir,
-    })
+    Ok(job)
 }
 
-pub fn op_history(
-    env: &RuntimeEnv,
-    kind_filter: &str,
-    query: &str,
-    limit: usize,
-) -> HistoryOut {
+pub fn op_history(env: &RuntimeEnv, kind_filter: &str, query: &str, limit: usize) -> HistoryOut {
     let mut store = StateStore::new(&env.data_dir);
     let loaded = store.load(&env.default_download_dir.to_string_lossy());
     let active_queue_count = loaded
@@ -962,13 +1032,6 @@ pub fn op_history(
         counts: view.counts,
         items: view.items,
     }
-}
-
-fn record_completed_job(env: &RuntimeEnv, job: Job) {
-    let mut store = StateStore::new(&env.data_dir);
-    let mut loaded = store.load(&env.default_download_dir.to_string_lossy());
-    loaded.jobs.insert(0, job);
-    let _ = store.save(&loaded.settings, &loaded.jobs);
 }
 
 /* ==================== Parsing & Selection Helpers ==================== */
@@ -1008,10 +1071,12 @@ pub fn select_quality(
         let idx: usize = rest
             .parse()
             .map_err(|_| CliError::invalid(format!("无效的画质索引：{spec}")))?;
-        return formats
-            .get(idx)
-            .cloned()
-            .ok_or_else(|| CliError::invalid(format!("画质索引 {idx} 超出范围（共 {} 项）。", formats.len())));
+        return formats.get(idx).cloned().ok_or_else(|| {
+            CliError::invalid(format!(
+                "画质索引 {idx} 超出范围（共 {} 项）。",
+                formats.len()
+            ))
+        });
     }
     if matches!(s.as_str(), "audio" | "original" | "m4a") {
         return Ok(Quality::pick(formats, -1, false));
@@ -1039,9 +1104,9 @@ pub fn select_quality(
 
 pub fn parse_clip_spec(spec: &str, max_duration: Option<f64>) -> CliResult<Option<ClipRange>> {
     let normalized = spec.replace('–', "-").replace('—', "-");
-    let (start, end) = normalized
-        .split_once('-')
-        .ok_or_else(|| CliError::invalid("截取范围请使用「开始-结束」格式，例如 00:15-01:30 或 00:30-。"))?;
+    let (start, end) = normalized.split_once('-').ok_or_else(|| {
+        CliError::invalid("截取范围请使用「开始-结束」格式，例如 00:15-01:30 或 00:30-。")
+    })?;
     ClipRange::try_parse(start.trim(), end.trim(), max_duration).map_err(CliError::invalid)
 }
 
@@ -1067,7 +1132,7 @@ pub fn parse_i32_list(raw: &str) -> CliResult<Vec<i32>> {
     Ok(out)
 }
 
-fn resolve_data_dir() -> PathBuf {
+pub fn resolve_data_dir() -> PathBuf {
     if let Ok(custom) = std::env::var("SHIZHEN_TEST_HOME")
         && !custom.trim().is_empty()
     {
@@ -1101,7 +1166,9 @@ fn resolve_engine_dir() -> PathBuf {
             return p;
         }
     }
-    if let Some(dir) = shizhen_engine::setup::portable_dir() { return dir; }
+    if let Some(dir) = shizhen_engine::setup::portable_dir() {
+        return dir;
+    }
     if let Ok(exe) = std::env::current_exe()
         && let Some(dir) = exe.parent()
     {

@@ -6,6 +6,7 @@ pub mod process;
 mod progress;
 use progress::ProgressState;
 pub mod state;
+pub mod queue;
 pub mod updater;
 pub mod setup;
 

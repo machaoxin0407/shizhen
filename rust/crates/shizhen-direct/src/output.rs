@@ -456,7 +456,7 @@ mod tests {
             saved_pixels: 0,
             saved_duration: String::new(),
             companion_files: vec![],
-            completed_at: None,
+            completed_at: None, mcp: false, transient: false,
         }
     }
 

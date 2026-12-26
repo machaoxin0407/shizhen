@@ -409,6 +409,7 @@ pub struct CategoryCountsVm {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CompletedItemVm {
+    pub mcp: bool,
     pub id: String,
     pub title: String,
     pub author: String,
@@ -495,6 +496,7 @@ pub fn filter_completed(jobs: &[Job], kind_filter: &str, query: &str) -> Complet
                 title: j.title.clone(),
                 author: j.author.clone(),
                 site: j.site.clone(),
+                mcp: j.mcp,
                 kind,
                 quality_badge: q_badge,
                 duration,
@@ -692,7 +694,7 @@ mod tests {
             },
             saved_duration: "08:30".into(),
             companion_files: vec!["demo.jpg".into(), "demo.danmaku.ass".into()],
-            completed_at: None,
+            completed_at: None, mcp: false, transient: false,
         }
     }
 
