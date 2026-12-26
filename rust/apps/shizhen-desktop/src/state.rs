@@ -89,6 +89,7 @@ pub struct AppState {
     pub running_count: Mutex<usize>,
     pub clipboard_enabled: Arc<AtomicBool>,
     pub quitting: AtomicBool,
+    pub upgrade: tokio::sync::RwLock<bool>,
     pub pending_external: Mutex<Vec<String>>,
 }
 
@@ -166,14 +167,27 @@ impl AppState {
             running_count: Mutex::new(0),
             clipboard_enabled: Arc::new(AtomicBool::new(clip_on)),
             quitting: AtomicBool::new(false),
+            upgrade: tokio::sync::RwLock::new(false),
             pending_external: Mutex::new(initial_external),
         })
     }
 
-    pub fn persist(&self) {
+    // A writer takes a final snapshot only once all mutating operations have drained.
+    pub fn editing(&self) -> Result<tokio::sync::RwLockReadGuard<'_, bool>, String> {
+        let guard = self.upgrade.try_read().map_err(|_| "正在准备升级，请稍候。")?;
+        if *guard { return Err("正在安装新版，请稍后重试。".into()); }
+        Ok(guard)
+    }
+
+    pub fn save_checked(&self) -> std::io::Result<()> {
+        let store = self.store.lock().unwrap();
         let prefs = self.prefs.lock().unwrap().clone();
         let jobs = self.jobs.lock().unwrap().clone();
-        let _ = self.store.lock().unwrap().save(&prefs, &jobs);
+        store.save(&prefs, &jobs)
+    }
+
+    pub fn persist(&self) {
+        let _ = self.save_checked();
     }
 
     pub fn sync_engine_cookies(&self) {
@@ -278,6 +292,7 @@ impl AppState {
     }
 
     pub fn pause_all_jobs(&self, app: &AppHandle) {
+        let Ok(_guard) = self.editing() else { return };
         let ids: Vec<Uuid> = {
             let mut jobs = self.jobs.lock().unwrap();
             let mut to_cancel = Vec::new();
@@ -302,6 +317,7 @@ impl AppState {
     }
 
     pub fn resume_all_jobs(&self, app: &AppHandle) {
+        let Ok(_guard) = self.editing() else { return };
         {
             let mut jobs = self.jobs.lock().unwrap();
             for j in jobs.iter_mut() {
@@ -427,16 +443,6 @@ impl AppState {
 
         self.cancels.lock().unwrap().remove(&id);
         self.live_transfers.lock().unwrap().remove(&id);
-        {
-            let mut running = self.running_count.lock().unwrap();
-            *running = running.saturating_sub(1);
-            self.engine
-                .read()
-                .unwrap()
-                .active_downloads
-                .store(*running, Ordering::Relaxed);
-        }
-
         let mut completed_title: Option<(String, u64)> = None;
         match result {
             Ok(saved) => {
@@ -477,7 +483,6 @@ impl AppState {
 
         self.persist();
         self.emit_jobs(&app);
-        self.refresh_tray(&app);
 
         if let Some((title, bytes)) = completed_title {
             let prefs = self.prefs.lock().unwrap().clone();
@@ -500,7 +505,7 @@ impl AppState {
                 let failed = jobs.iter().any(|j| j.phase == Phase::Failed);
                 (pending, failed)
             };
-            if !any_pending && prefs.post_action != "none" {
+            if !any_pending && prefs.post_action != "none" && !crate::app_update::pending() {
                 match prefs.post_action.as_str() {
                     "open_dir" => tray::execute_post_action("open_dir", &prefs.directory),
                     "sleep" | "shutdown" => {
@@ -544,6 +549,17 @@ impl AppState {
             }
         }
 
+        {
+            let mut running = self.running_count.lock().unwrap();
+            *running = running.saturating_sub(1);
+            self.engine
+                .read()
+                .unwrap()
+                .active_downloads
+                .store(*running, Ordering::Relaxed);
+        }
+
+        self.refresh_tray(&app);
         self.notify.notify_one();
     }
 }

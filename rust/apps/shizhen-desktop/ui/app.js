@@ -404,7 +404,7 @@ async function init() {
   });
 
   await listen("app:post-action-countdown", (ev) => {
-    startPostActionCountdown(ev.payload.action, ev.payload.seconds || 15);
+    if (!releases.installing) startPostActionCountdown(ev.payload.action, ev.payload.seconds || 15);
   });
 
   await listen("prefs:changed", (ev) => {
@@ -509,6 +509,9 @@ async function init() {
       await handleParseInput();
     }
   });
+  const result = await invoke("app_ready");
+  if (result === "updated") showToast("升级成功，当前版本 v" + releases.current);
+  if (result === "rollback") showToast("升级未完成，已恢复原版本。请关闭占用文件的程序后重试。");
 }
 
 /* ==================== Resizable Argus Splitters ==================== */
@@ -3300,7 +3303,7 @@ function cancelPostActionCountdown() {
 }
 
 // App releases are independent of the optional yt-dlp runtime.
-const releases = { current: "", latest: null, folder: "", busy: false };
+const releases = { current: "", latest: null, installing: false, busy: false };
 const updateKey = "shizhen.appCheck.";
 function readUpdateSetting(key) {
   try { return window.localStorage.getItem(updateKey + key); } catch { return null; }
@@ -3321,11 +3324,9 @@ function showRelease(info) {
   if (!newer) return;
   $("app-release-title").textContent = "v" + info.version + (info.size ? " · " + fmtSize(info.size) : "");
   $("app-notes").textContent = info.notes || "完整更新说明见 GitHub 发布页。";
-  $("app-download").hidden = !info.digest || !!releases.folder;
-  $("app-reveal").hidden = !releases.folder;
-  $("app-update-hint").textContent = releases.folder
-    ? "已校验并解压到 " + releases.folder + "。请等任务完成，从托盘退出旧版，再运行新目录的「拾帧.exe」。可复用旧版的 engine 文件夹。"
-    : info.digest ? "选择保存位置后，校验 SHA-256 并解压到新文件夹。不会覆盖或重启当前版本。"
+  $("app-download").hidden = !info.digest;
+  $("app-update-hint").textContent = info.digest
+    ? "校验发布签名和 SHA-256 后，等下载与处理队列空闲再原地升级并重启。保留引擎、设置和记录。"
     : "暂无可校验的 Windows x64 便携包，请查看发布页。";
 }
 
@@ -3338,7 +3339,6 @@ async function checkAppUpdate() {
   saveUpdateSetting("last", String(checked));
   try {
     const info = await invoke("check_app_update");
-    if (info.digest !== releases.latest?.digest || info.version !== releases.latest?.version) releases.folder = "";
     showRelease(info);
     saveUpdateSetting("cache", JSON.stringify({ current: releases.current, checked, info }));
   } catch (err) {
@@ -3352,27 +3352,30 @@ async function checkAppUpdate() {
 async function prepareAppUpdate() {
   const info = releases.latest;
   if (releases.busy || !info?.available || !info.digest) return;
-  releases.busy = true;
-  $("app-check").disabled = $("app-download").disabled = true;
+  releases.busy = releases.installing = true;
+  cancelPostActionCountdown();
+  $("app-check").disabled = $("app-download").hidden = true;
+  $("app-cancel").hidden = false;
+  $("app-cancel").disabled = false;
+  $("status-version").textContent = "正在升级";
+  $("app-update-status").textContent = "正在核对版本与发布签名…";
   try {
-    const directory = await dialog.open({ directory: true, title: "选择新版保存位置（将新建独立文件夹）" });
-    if (!directory) return;
-    $("app-cancel").hidden = false;
-    $("app-cancel").disabled = false;
-    $("app-download").hidden = true;
-    $("app-update-status").textContent = "正在核对版本与下载地址…";
-    releases.folder = await invoke("prepare_app_update", { version: info.version, digest: info.digest, directory });
-    showRelease(info);
-    $("app-update-status").textContent = "新版已准备好，当前仍在运行 v" + releases.current + "。";
-    showToast("拾帧 v" + info.version + " 已准备好");
+    await invoke("prepare_app_update", { version: info.version, digest: info.digest });
+    restarting();
   } catch (err) {
-    $("app-update-status").textContent = String(err);
-  } finally {
+    releases.busy = releases.installing = false;
     $("app-cancel").hidden = true;
-    $("app-download").hidden = !!releases.folder;
-    $("app-check").disabled = $("app-download").disabled = false;
-    releases.busy = false;
+    $("app-download").hidden = $("app-check").disabled = false;
+    $("status-version").textContent = "新版 v" + info.version;
+    $("app-update-status").textContent = String(err);
+    showToast(String(err));
   }
+}
+
+function restarting() {
+  $("app-cancel").hidden = true;
+  $("status-version").textContent = "正在重启";
+  $("app-update-status").textContent = "下载记录已保存，正在替换程序并重启…";
 }
 
 async function initUpdates(version) {
@@ -3390,6 +3393,13 @@ async function initUpdates(version) {
     if ($("app-cancel").hidden) return;
     $("app-update-status").textContent = payload < 100 ? "正在下载便携包 · " + payload + "%" : "正在校验并解压…";
   });
+  await listen("app:update-waiting", () => {
+    if (!releases.installing) return;
+    $("status-version").textContent = "等待升级";
+    $("app-update-status").textContent = "新版已校验，等待队列和引擎空闲后自动重启。可继续下载或取消升级。";
+    showToast("新版已就绪，任务结束后将自动升级并重启。");
+  });
+  await listen("app:update-restarting", restarting);
   if (!auto.checked) return;
   const age = Date.now() - Number(readUpdateSetting("last"));
   if (age < 0 || age >= 86400000) {
@@ -3417,7 +3427,6 @@ function bindProjectActions() {
   $("app-check").addEventListener("click", checkAppUpdate);
   $("app-download").addEventListener("click", prepareAppUpdate);
   $("app-cancel").addEventListener("click", () => invoke("cancel_app_update").catch(showToast));
-  $("app-reveal").addEventListener("click", () => invoke("open_path", { path: releases.folder }).catch(showToast));
 }
 
 async function handleCheckAndUpdateEngine() {

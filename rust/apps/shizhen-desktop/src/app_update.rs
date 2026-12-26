@@ -1,4 +1,6 @@
-//! Windows portable updates. Never run an archive or change the active directory.
+//! Signed portable downloads and a queue-aware handoff to the local update helper.
+#[path = "upgrade.rs"]
+mod upgrade;
 use crate::state::AppState;
 use reqwest::Client;
 use semver::Version;
@@ -45,6 +47,7 @@ pub fn open_project(app: AppHandle, page: ProjectPage) -> Result<(), String> {
 #[derive(Deserialize)]
 struct Release {
     tag_name: String,
+    signature: Option<String>,
     draft: bool,
     prerelease: bool,
     body: Option<String>,
@@ -58,9 +61,10 @@ struct Asset {
     digest: Option<String>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Update {
+    signature: Option<String>,
     version: String,
     available: bool,
     notes: String,
@@ -86,6 +90,7 @@ fn describe(release: Release, current: &str) -> Result<Update, String> {
         .filter(|d| d.len() == 64 && d.bytes().all(|b| b.is_ascii_hexdigit()))
         .map(str::to_ascii_lowercase);
     Ok(Update {
+        signature: release.signature,
         version: version.to_string(),
         available,
         notes: release
@@ -152,7 +157,11 @@ async fn latest(client: &Client) -> Result<Update, String> {
 #[tauri::command]
 pub async fn check_app_update(state: State<'_, Arc<AppState>>) -> Result<Update, String> {
     let http = client(&state.prefs.lock().unwrap().proxy_url)?;
-    latest(&http).await
+    let info = latest(&http).await?;
+    if info.available {
+        upgrade::authenticate(&info)?;
+    }
+    Ok(info)
 }
 
 // Only expose a complete, verified directory. No links, absolute paths, ADS,
@@ -234,13 +243,15 @@ async fn download(
     version: &str,
     digest: &str,
     progress: impl Fn(u8),
-) -> Result<(Vec<u8>, String), String> {
+) -> Result<(Vec<u8>, Update), String> {
     // Re-read the release. IPC cannot choose a URL or supply the trusted hash.
     let update = latest(http).await?;
     if !update.available || update.version != version || update.digest.as_deref() != Some(digest) {
         return Err("发布版本或文件已变化，请重新检查更新。".into());
     }
-    fetch_package(http, &update, progress).await
+    upgrade::authenticate(&update)?;
+    let (bytes, _) = fetch_package(http, &update, progress).await?;
+    Ok((bytes, update))
 }
 
 async fn fetch_package(
@@ -283,26 +294,45 @@ pub fn cancel_app_update() {
     }
 }
 
+pub(crate) fn pending() -> bool {
+    ACTIVE.lock().unwrap().is_some()
+}
+
+pub fn run_helper() -> i32 {
+    upgrade::run()
+}
+
+#[tauri::command]
+pub fn app_ready() -> Option<String> {
+    upgrade::acknowledge()
+}
+
+fn busy(phase: shizhen_model::Phase) -> bool {
+    use shizhen_model::Phase::*;
+    matches!(phase, Queued | Downloading | Processing | Pausing)
+}
+
+fn idle(state: &AppState) -> bool {
+    let running = state.running_count.lock().unwrap();
+    *running == 0 && !state.jobs.lock().unwrap().iter().any(|j| busy(j.phase))
+}
+
 #[tauri::command]
 pub async fn prepare_app_update(
     app: AppHandle,
     state: State<'_, Arc<AppState>>,
     version: String,
     digest: String,
-    directory: PathBuf,
-) -> Result<PathBuf, String> {
+) -> Result<(), String> {
     if !cfg!(all(windows, target_arch = "x86_64")) {
         return Err("仅支持 Windows x64 便携版。".into());
-    }
-    if !directory.is_absolute() || !directory.is_dir() {
-        return Err("请选择已有的本地文件夹。".into());
     }
     let http = client(&state.prefs.lock().unwrap().proxy_url)?;
     let cancel = CancellationToken::new();
     {
         let mut active = ACTIVE.lock().unwrap();
         if active.is_some() {
-            return Err("正在准备新版，请稍候。".into());
+            return Err("已有升级正在进行。".into());
         }
         *active = Some(cancel.clone());
     }
@@ -313,20 +343,56 @@ pub async fn prepare_app_update(
         }
     }
     let _reset = Reset;
-    let (data, slug) = tokio::select! {
+    let (data, update) = tokio::select! {
         _ = cancel.cancelled() => return Err(CANCELLED.into()),
         result = download(&http, &version, &digest, |pct| {
             let _ = app.emit("app:update-progress", pct);
         }) => result?,
     };
-    tokio::task::spawn_blocking(move || unpack(data, &directory, &slug, &cancel))
+    let token = cancel.clone();
+    let ready = tokio::task::spawn_blocking(move || upgrade::stage(update, data, token))
         .await
-        .map_err(|_| "无法准备新版。")?
-        .map_err(|e| match e.kind() {
-            io::ErrorKind::Interrupted => CANCELLED.into(),
-            io::ErrorKind::AlreadyExists => "已有同名文件夹，请选择其他保存位置。".into(),
-            _ => "解压失败，请检查目录权限与可用空间，或从发布页手动下载。".into(),
-        })
+        .map_err(|_| "无法准备升级。")??;
+    let mut waiting = false;
+    loop {
+        if cancel.is_cancelled() || state.quitting.load(std::sync::atomic::Ordering::SeqCst) {
+            ready.abort();
+            return Err(CANCELLED.into());
+        }
+        // Do not hold the write lock during a download. Recheck while we have
+        // exclusive access, closing races with enqueue/resume and engine setup.
+        if idle(&state)
+            && let Ok(mut gate) = state.upgrade.try_write()
+            && idle(&state)
+        {
+            if state.save_checked().is_err() {
+                ready.abort();
+                return Err("未能保存设置与下载记录，已停止升级。".into());
+            }
+            if cancel.is_cancelled() {
+                ready.abort();
+                return Err(CANCELLED.into());
+            }
+            ready.commit().map_err(|_| "升级助手未就绪，请重试。")?;
+            *gate = true;
+            break;
+        }
+        if !waiting {
+            let _ = app.emit("app:update-waiting", ());
+            waiting = true;
+        }
+        tokio::select! {
+            _=cancel.cancelled()=>(),
+            _=tokio::time::sleep(Duration::from_millis(400))=>(),
+        }
+    }
+    state
+        .quitting
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    let _ = app.emit("app:update-restarting", ());
+    state.sniffer.close(&app);
+    app.exit(0);
+    Ok(())
 }
 
 #[cfg(test)]
@@ -336,6 +402,7 @@ mod tests {
     fn release(tag: &str) -> Release {
         Release {
             tag_name: tag.into(),
+            signature: None,
             draft: false,
             prerelease: false,
             body: None,
@@ -345,6 +412,16 @@ mod tests {
                 digest: Some(format!("sha256:{}", hex::encode(Sha256::digest(b"zip")))),
             }],
         }
+    }
+    #[test]
+    fn update_waits_for_entire_queue() {
+        use shizhen_model::Phase::*;
+        assert!(
+            [Queued, Downloading, Processing, Pausing]
+                .into_iter()
+                .all(busy)
+        );
+        assert!([Paused, Failed, Completed].into_iter().all(|p| !busy(p)));
     }
     #[test]
     fn compares_stable_versions_only() {
@@ -428,6 +505,11 @@ mod tests {
         assert_eq!(update.version, CURRENT);
         let slug = format!("shizhen-v{CURRENT}-windows-x64");
         let bytes = fs::read(folder.join(format!("{slug}.zip"))).unwrap();
+        upgrade::authenticate(&update).unwrap();
+        let mut update = update;
+        update.version.push('0');
+        assert!(upgrade::authenticate(&update).is_err());
+        update.version.pop();
         verify(&bytes, &update).unwrap();
         let dir = tempfile::tempdir().unwrap();
         let dest = unpack(bytes, dir.path(), &slug, &CancellationToken::new()).unwrap();
@@ -440,6 +522,7 @@ mod tests {
         let info = latest(&c).await.unwrap();
         println!("GitHub v{} ({} bytes)", info.version, info.size);
         assert!(info.digest.is_some());
+        upgrade::authenticate(&info).unwrap();
         let (data, slug) = fetch_package(&c, &info, |_| {}).await.unwrap();
         let dir = tempfile::tempdir().unwrap();
         unpack(data, dir.path(), &slug, &CancellationToken::new()).unwrap();

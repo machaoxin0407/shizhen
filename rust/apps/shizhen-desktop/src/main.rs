@@ -37,6 +37,9 @@ fn extract_external_args(args: &[String]) -> Vec<String> {
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if args.get(1).map(String::as_str) == Some("--shizhen-upgrade-helper") {
+        std::process::exit(app_update::run_helper());
+    }
     let verify_sniffer = args
         .iter()
         .position(|a| a == "--verify-sniffer")
@@ -147,6 +150,7 @@ fn main() {
             app_update::check_app_update,
             app_update::prepare_app_update,
             app_update::cancel_app_update,
+            app_update::app_ready,
             commands::view_queue_dashboard,
             commands::view_completed,
             commands::view_inspect_job,

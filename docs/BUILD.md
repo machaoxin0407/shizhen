@@ -57,9 +57,13 @@ $env:SHIZHEN_ENGINE_DIR = (Resolve-Path .\engine).Path
 请使用 Windows x64 GNU 工具链、Rust 标准库文档组件和 Python 3.11+。完成 Release 构建后运行以下命令。打包过程需要本地 Cargo 缓存，下载阶段请保留 .crate 文件。
 
     python rust/scripts/package_public.py
-    python rust/tests/verify_public.py dist/shizhen-v2.1.0-windows-x64.zip --cache engine-cache
+    # 仅官方维护者执行签名步骤
+    .\rust\scripts\Sign-Release.ps1 -Directory .\dist
+    python rust/tests/verify_public.py dist/shizhen-v2.2.0-windows-x64.zip --cache engine-cache
 
 按 [引擎清单](../rust/crates/shizhen-engine/engines.json) 准备缓存。验证脚本使用临时目录，检查清单、源包、失败保护、离线安装和 WebView2。公开版不含预装媒体工具，内部打包回归的 ZIP 不能上传。
+
+自行构建可以跳过签名并手动解压使用。正式更新需要签名，并须通过下面的 `packaged_upgrade` 测试。签名脚本读取当前 Windows 用户的 CNG 密钥 `Shizhen.GitHub.Release.v1`，核对内置公钥，再以 ECDSA P-256 和 SHA-256 签署文件名（含版本）、字节数和小写 SHA-256。三项以 UTF-8 编码，每项以 LF 结束。签名用于应用内更新，不提供 EXE 的 Authenticode 签名。请为签名密钥维护独立的加密备份，切勿将私钥或备份加入仓库。更换公钥前需先由原密钥签署过渡版。
 
 打包脚本从 Cargo 工作区读取版本，从更新记录的第一节读取说明，生成 `dist/update.json`。发布正式版时将它与同一次生成的 Windows ZIP、对应源码和 SHA256SUMS.txt 一起上传到 GitHub Release。请先建草稿，核对附件后再标为最新正式版。客户端仅从本仓库最新正式版的附件读取清单。
 

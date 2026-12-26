@@ -27,8 +27,8 @@ const window = {
   addEventListener(name, fn) { events[name] = fn; },
   __TAURI__: {
     event: { listen(name, fn) { events[name] = fn; } },
-    dialog: { open: async () => window.pickDir },
     core: { async invoke(name, args) {
+      if (name === "app_ready") return null;
       if (name === "open_project") { window.page = args.page; return; }
       if (name === "check_app_update") {
         window.updateCalls++;
@@ -39,9 +39,12 @@ const window = {
         window.installs++;
         window.args = args;
         events["app:update-progress"]({ payload: 35 });
-        return "C:/test/release";
+        events["app:update-waiting"]();
+        if (window.cancelUpgrade) throw "已取消升级";
+        events["app:update-restarting"]();
+        return;
       }
-      if (name === "bootstrap") return { appVersion: "2.1.0", prefs: {}, portableSetup: true };
+      if (name === "bootstrap") return { appVersion: "2.2.0", prefs: {}, portableSetup: true };
       if (name === "setup_engines") return "2026.12.12";
       if (name === "view_inspect_job") return {
         id: "new", phase: "Downloading", percent: 40, speed: { value: "0", unit: "KB/s" },
@@ -66,7 +69,7 @@ const load = new Function("window", "document", "events", "check", "noop", sourc
   handlePasteFromClipboard = noop;
   return (async () => {
     await init();
-    check($("status-version").textContent === "v2.1.0" && !window.updateCalls && !window.page, "offline by default");
+    check($("status-version").textContent === "v2.2.0" && !window.updateCalls && !window.page, "offline by default");
     await events["star-project:click"]();
     check(window.page === "star" && !window.updateCalls, "Star navigates only on request");
     await events["status-version:click"]();
@@ -75,10 +78,10 @@ const load = new Function("window", "document", "events", "check", "noop", sourc
     await events["app-check:click"]();
     check(!$("app-check").disabled && $("app-update-status").textContent === "offline","manual retry");
     window.offline=false;
-    window.release={version:"2.1.0",available:false};
+    window.release={version:"2.2.0",available:false};
     await events["app-check:click"]();
     check($("app-update-status").textContent.includes("最新正式版"),"up to date");
-    window.release={version:"2.2.0",available:true,notes:"<b>text</b>",size:4096};
+    window.release={version:"2.3.0",available:true,notes:"<b>text</b>",size:4096};
     await events["app-check:click"]();
     check($("app-download").hidden && $("app-notes").textContent === "<b>text</b>","no digest or unescaped html");
     window.release.digest="a".repeat(64);
@@ -86,16 +89,19 @@ const load = new Function("window", "document", "events", "check", "noop", sourc
     check(window.updateCalls===4 && !$("app-download").hidden,"deduplicated");
     $("app-auto").checked = true;
     events["app-auto:change"]();
-    await initUpdates("2.1.0");
-    check(window.updateCalls===4 && $("status-version").textContent.includes("2.2.0"),"daily cache");
+    await initUpdates("2.2.0");
+    check(window.updateCalls===4 && $("status-version").textContent.includes("2.3.0"),"daily cache");
+    startPostActionCountdown("shutdown", 15);
+    window.cancelUpgrade = true;
     await events["app-download:click"]();
-    check(window.installs === 0 && !$("app-check").disabled, "cancel folder picker");
-    window.pickDir="C:/test";
+    check(state.postActionTimer === null && !$("app-download").hidden && !releases.busy, "cancel and retry");
+    window.cancelUpgrade = false;
     await events["app-download:click"]();
-    check(window.installs===1 && window.args.version==="2.2.0" && window.args.digest===window.release.digest &&
-      $("app-download").hidden && !$("app-reveal").hidden && releases.folder==="C:/test/release", "stage only");
+    check(window.installs===2 && window.args.version==="2.3.0" && window.args.digest===window.release.digest &&
+      !("directory" in window.args) && $("app-cancel").hidden && $("status-version").textContent==="正在重启", "in-place upgrade");
+    releases.installing = releases.busy = false;
     switchPage("new");
-    print("PASS Star, app check, cache, download confirmation and staging");
+    print("PASS Star, app check, cache, waiting, cancellation and restart");
     check($("btn-check-update").disabled && !state.engineReady, "first run");
     await events["setup-engines:click"]();
     check(state.engineReady && !$("btn-check-update").disabled, "engine installed");

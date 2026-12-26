@@ -404,6 +404,7 @@ pub fn update_magnet_job_files(
     indices: Vec<usize>,
     directory: Option<String>,
 ) -> Result<Job, String> {
+    let _guard = state.editing()?;
     let uid = Uuid::parse_str(&job_id).map_err(|_| "无效的任务 ID".to_string())?;
     if indices.is_empty() {
         return Err("请至少选择一个文件。".into());
@@ -528,6 +529,7 @@ pub fn enqueue_job(
     state: State<'_, Arc<AppState>>,
     req: EnqueueRequest,
 ) -> Result<Job, String> {
+    let _guard = state.editing()?;
     let prefs = state.prefs.lock().unwrap().clone();
     let dir = req
         .directory
@@ -610,6 +612,7 @@ pub fn enqueue_job(
 
 #[tauri::command]
 pub fn pause_job(app: AppHandle, state: State<'_, Arc<AppState>>, id: String) -> Result<(), String> {
+    let _guard = state.editing()?;
     let uid = Uuid::parse_str(&id).map_err(|_| "无效的任务 ID".to_string())?;
     {
         let mut jobs = state.jobs.lock().unwrap();
@@ -634,6 +637,7 @@ pub fn resume_job(
     state: State<'_, Arc<AppState>>,
     id: String,
 ) -> Result<(), String> {
+    let _guard = state.editing()?;
     let uid = Uuid::parse_str(&id).map_err(|_| "无效的任务 ID".to_string())?;
     {
         let mut jobs = state.jobs.lock().unwrap();
@@ -662,6 +666,7 @@ pub fn resume_all(app: AppHandle, state: State<'_, Arc<AppState>>) {
 
 #[tauri::command]
 pub fn retry_failed(app: AppHandle, state: State<'_, Arc<AppState>>) -> usize {
+    let Ok(_guard) = state.editing() else { return 0 };
     let mut retried = 0usize;
     {
         let mut jobs = state.jobs.lock().unwrap();
@@ -730,6 +735,7 @@ pub fn remove_job(
     delete_temp: bool,
     delete_files: Option<bool>,
 ) -> Result<(), String> {
+    let _guard = state.editing()?;
     let uid = Uuid::parse_str(&id).map_err(|_| "无效的任务 ID".to_string())?;
     let was_running = state.cancels.lock().unwrap().contains_key(&uid);
     state.cancel_job_token(uid);
@@ -774,6 +780,7 @@ pub fn remove_job(
 
 #[tauri::command]
 pub fn clear_completed(app: AppHandle, state: State<'_, Arc<AppState>>) {
+    let Ok(_guard) = state.editing() else { return };
     state.jobs.lock().unwrap().retain(|j| j.phase != Phase::Completed);
     state.persist();
     state.emit_jobs(&app);
@@ -864,6 +871,7 @@ pub fn add_cookie_profile(
     path: String,
     name: Option<String>,
 ) -> Result<CookieProfilesVm, String> {
+    let _guard = state.editing()?;
     let trimmed = path.trim().to_string();
     if trimmed.is_empty() {
         return Err("请选择有效的 cookies.txt 文件。".into());
@@ -914,6 +922,7 @@ pub fn toggle_cookie_profile(
     id: String,
     enabled: bool,
 ) -> Result<CookieProfilesVm, String> {
+    let _guard = state.editing()?;
     let vm = {
         let mut prefs = state.prefs.lock().unwrap();
         let Some(profile) = prefs.cookie_profiles.iter_mut().find(|p| p.id == id) else {
@@ -937,6 +946,7 @@ pub fn rename_cookie_profile(
     id: String,
     name: String,
 ) -> Result<CookieProfilesVm, String> {
+    let _guard = state.editing()?;
     let clean = display::clean(&name, 60);
     let vm = {
         let mut prefs = state.prefs.lock().unwrap();
@@ -955,6 +965,7 @@ pub fn remove_cookie_profile(
     state: State<'_, Arc<AppState>>,
     id: String,
 ) -> Result<CookieProfilesVm, String> {
+    let _guard = state.editing()?;
     let vm = {
         let mut prefs = state.prefs.lock().unwrap();
         prefs.cookie_profiles.retain(|p| p.id != id);
@@ -971,6 +982,7 @@ pub fn update_prefs(
     state: State<'_, Arc<AppState>>,
     mut prefs: Preferences,
 ) -> Result<Preferences, String> {
+    let _guard = state.editing()?;
     prefs.concurrency = prefs.concurrency.clamp(1, 5);
     prefs.direct_threads = prefs.direct_threads.clamp(1, 8);
     if prefs.directory.trim().is_empty() {
@@ -1019,6 +1031,7 @@ pub fn update_prefs(
 
 #[tauri::command]
 pub async fn setup_engines(app: AppHandle, state: State<'_, Arc<AppState>>) -> Result<String, String> {
+    let _guard = state.editing()?;
     let engine = state.engine.read().unwrap().clone();
     shizhen_engine::setup::install(&engine.folder, engine.proxy_url.as_deref(), |msg| {
         let _ = app.emit("engine:setup", msg);
@@ -1041,6 +1054,7 @@ pub async fn check_engine_update(
 pub async fn apply_engine_update(
     state: State<'_, Arc<AppState>>,
 ) -> Result<EngineUpdateResult, String> {
+    let _guard = state.editing()?;
     if *state.running_count.lock().unwrap() > 0 {
         return Err("请先暂停所有正在进行的下载任务，再更新 yt-dlp 引擎。".into());
     }
@@ -1062,6 +1076,7 @@ pub async fn export_diagnostics(state: State<'_, Arc<AppState>>) -> Result<Strin
 
 #[tauri::command]
 pub fn trigger_post_action(app: AppHandle, state: State<'_, Arc<AppState>>, action: String) {
+    if crate::app_update::pending() { return; }
     if matches!(action.as_str(), "sleep" | "shutdown")
         && state.jobs.lock().unwrap().iter().any(|j| !matches!(j.phase, Phase::Completed | Phase::Paused))
     {
@@ -1263,6 +1278,7 @@ pub async fn sniffer_rebind_job(
     job_id: String,
     candidate_url: String,
 ) -> Result<Job, String> {
+    let _guard = state.editing()?;
     let uid = Uuid::parse_str(&job_id).map_err(|_| "无效的任务 ID".to_string())?;
     let existing = {
         let jobs = state.jobs.lock().unwrap();

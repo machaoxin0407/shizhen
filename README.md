@@ -3,7 +3,7 @@
   <h1>拾帧 · 全能下载器</h1>
   <p><strong>YouTube · B 站（哔哩哔哩）· 抖音 · 小红书 · 快手</strong><br>
   粘贴链接或分享文案，下载 4K 视频、整套课程、播客和图集。也支持文件直链、磁力链接和 BT 种子。</p>
-  <p><a href="https://github.com/machaoxin0407/shizhen/releases/download/v2.1.0/shizhen-v2.1.0-windows-x64.zip"><strong>⬇ 下载 Windows x64 便携版</strong></a>　·　<a href="#开始使用">首次配置</a>　·　<a href="#支持平台">支持平台</a>　·　<a href="#下载队列">下载队列</a></p>
+  <p><a href="https://github.com/machaoxin0407/shizhen/releases/download/v2.2.0/shizhen-v2.2.0-windows-x64.zip"><strong>⬇ 下载 Windows x64 便携版</strong></a>　·　<a href="#开始使用">首次配置</a>　·　<a href="#支持平台">支持平台</a>　·　<a href="#下载队列">下载队列</a></p>
 </div>
 
 <picture>
@@ -58,7 +58,7 @@
 
 ### Windows x64 便携版 · 免安装
 
-1. 在 [Releases](https://github.com/machaoxin0407/shizhen/releases/tag/v2.1.0) 下载 **shizhen-v2.1.0-windows-x64.zip**，用同页的 SHA256SUMS.txt 核对下载。Source code 是给开发者的源码包。
+1. 在 [Releases](https://github.com/machaoxin0407/shizhen/releases/tag/v2.2.0) 下载 **shizhen-v2.2.0-windows-x64.zip**，用同页的 SHA256SUMS.txt 核对下载。Source code 是给开发者的源码包。
 2. 退出旧版，把 ZIP 完整解压到一个有写入权限的新文件夹，双击「拾帧.exe」。需要 [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。
 3. 首次在「新建下载」点击 **获取并校验**，从 GitHub 和 gyan.dev 获取约 139 MiB 的媒体工具。成功后可直接使用。每个文件经过长度和 SHA-256 检查，保存在程序旁的 `engine` 目录。支持[离线配置](docs/ENGINE-SETUP.txt)。
 4. 按 **Ctrl + V** 粘贴链接，选择格式，点击「开始下载」。已有用户建议先备份本地记录。便携版免安装，记录和设置仍保存在当前 Windows 用户目录。
@@ -67,8 +67,9 @@
 
 ### 更新拾帧
 
-- **从 v2.0.0 升级**　首次请手动下载上方的新版 ZIP，退出旧版后解压到新目录。可把原有的 `engine` 文件夹完整复制到新目录，或在新版中重新配置。原有下载记录和设置保存在同一 Windows 账户下。
-- **从 v2.1.0 起**　点击左下角版本号，或打开「设置 → 关于与更新」，选择「检查更新」。发现新版后，可查看说明，选择文件夹并下载。拾帧校验大小和 SHA-256 后会解压到独立目录。等任务完成，从托盘退出旧版，再启动新目录里的「拾帧.exe」。
+- **v2.2.0 及以后**　点击左下角版本号，选择「检查更新 → 一键升级并重启」。拾帧会核对发布签名、文件大小和 SHA-256。有任务排队、下载或处理时，先等队列空闲。下载更新和等待期间都可以取消升级。
+- **原地升级**　请保留文件名 `拾帧.exe`，把完整便携包放在可写目录。升级保留 `engine`、设置和下载记录，原来的快捷方式也能继续用。替换失败或新版在启动确认前退出时，程序会尝试恢复旧版。
+- **从 v2.0.0 或 v2.1.0 升级**　这次请先解压新版到新目录。v2.1.0 也可以在「设置 → 关于与更新」下载并解压。等任务完成，从托盘退出旧版，将原有 `engine` 文件夹完整复制到新目录，再双击新版「拾帧.exe」。同一 Windows 账户会沿用设置和下载记录。
 - **只想更新 yt-dlp**　请用「设置 → 高级与引擎 → 更新解析引擎」。应用更新和解析引擎更新各自独立。
 
 觉得拾帧好用？点击标题栏的 **☆ Star** 打开[项目主页](https://github.com/machaoxin0407/shizhen)，再点 GitHub 右上角的 **Star** 即可支持项目。

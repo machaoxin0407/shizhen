@@ -3389,7 +3389,7 @@ dependencies = [
 
 [[package]]
 name = "shizhen-bt"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "hex",
  "reqwest 0.12.28",
@@ -3405,7 +3405,7 @@ dependencies = [
 
 [[package]]
 name = "shizhen-cli"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "async-trait",
  "chrono",
@@ -3429,7 +3429,7 @@ dependencies = [
 
 [[package]]
 name = "shizhen-desktop"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -3468,7 +3468,7 @@ dependencies = [
 
 [[package]]
 name = "shizhen-direct"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "chrono",
  "futures-util",
@@ -3486,7 +3486,7 @@ dependencies = [
 
 [[package]]
 name = "shizhen-engine"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "chrono",
  "hex",
@@ -3510,7 +3510,7 @@ dependencies = [
 
 [[package]]
 name = "shizhen-hls"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "aes",
  "async-trait",
@@ -3530,7 +3530,7 @@ dependencies = [
 
 [[package]]
 name = "shizhen-model"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "chrono",
  "serde",
@@ -3540,7 +3540,7 @@ dependencies = [
 
 [[package]]
 name = "shizhen-platforms"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "futures-util",
  "html-escape",
@@ -3560,7 +3560,7 @@ dependencies = [
 
 [[package]]
 name = "shizhen-probe"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "image",
  "shizhen-model",
@@ -3570,7 +3570,7 @@ dependencies = [
 
 [[package]]
 name = "shizhen-sniffer"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "async-trait",
  "reqwest 0.12.28",
@@ -3584,7 +3584,7 @@ dependencies = [
 
 [[package]]
 name = "shizhen-view-logic"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "chrono",
  "serde",
