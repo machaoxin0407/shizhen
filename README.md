@@ -1,15 +1,27 @@
 <div align="center">
-  <img src="rust/apps/shizhen-desktop/ui/logo.png" width="88" height="88" alt="拾帧图标">
+  <img src="rust/apps/shizhen-desktop/ui/logo.png" width="64" height="64" alt="拾帧图标">
   <h1>拾帧 · 全能下载器</h1>
-  <p><strong>YouTube · B 站（哔哩哔哩）· 抖音 · 小红书 · 快手</strong></p>
-  <p>从 4K 视频、整套教程到播客和图集，复制链接就能下。<br>文件直链、磁力链接和 BT 种子，也能放进同一个下载队列。</p>
-  <p><a href="https://github.com/machaoxin0407/shizhen/releases/download/v2.0.0/shizhen-v2.0.0-windows-x64.zip"><strong>⬇ 下载 Windows x64 便携版</strong></a>　·　<a href="https://github.com/machaoxin0407/shizhen/releases/tag/v2.0.0">查看发布说明</a></p>
-  <p>Shizhen · 中文界面 · 免安装 · Rust + Tauri 2</p>
+  <p><strong>YouTube · B 站（哔哩哔哩）· 抖音 · 小红书 · 快手</strong><br>
+  粘贴链接或分享文案，下载 4K 视频、整套课程、播客和图集。也支持文件直链、磁力链接和 BT 种子。</p>
+  <p><a href="https://github.com/machaoxin0407/shizhen/releases/download/v2.0.0/shizhen-v2.0.0-windows-x64.zip"><strong>⬇ 下载 Windows x64 便携版</strong></a>　·　<a href="#开始使用">首次配置</a>　·　<a href="#支持平台">支持平台</a>　·　<a href="#下载队列">下载队列</a></p>
 </div>
 
-## 下载 YouTube 和 B 站视频，整套、单集、片段都能选
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/quality-dark.jpg">
+  <img src="docs/screenshots/quality-light.jpg" width="100%" alt="拾帧新建下载界面，已选 4K VP9、中文和英文字幕及高清封面，右侧可设置截取时间">
+</picture>
 
-复制视频或播放列表链接，按 **Ctrl + V** 粘贴到拾帧，选好画质和分集，点击「开始下载」。想收藏一套课程，可以一次选中全部章节。只想回看老师演示的几秒钟，也可以单独截取那一段。
+<p align="center"><sub>拾帧 v2.0.0 · Windows 实机截图 · 使用本地演示素材</sub></p>
+
+## 选画质、留字幕，或只截取一段
+
+上图选了 **4K** 和中英两份字幕，并把起止时间设为 `00:12.5` 和 `00:27`。这样就能单独保存这段约 14.5 秒的视频。想下载完整视频，点右侧的「重置完整」即可。
+
+- **选编码**　同样是 1080p，可以看清每个选项用的是 H.264、VP9 还是 AV1，按播放设备选择。
+- **只听音频**　保留原音轨，或导出为 MP3、FLAC。转成 FLAC 不会恢复有损音源已丢失的细节。
+- **批量选集**　整套下载，或只勾选想看的几集。加载下一页时会保留已有选择。
+
+## 支持平台
 
 | 平台 | 可以下载什么 |
 | --- | --- |
@@ -21,12 +33,20 @@
 
 更多站点可通过 [yt-dlp](https://github.com/yt-dlp/yt-dlp) 解析。可选画质、音轨、字幕和图文素材以源页面实际提供的内容为准，部分资源需要登录或受地区限制。
 
-## 按你想要的方式保存
+| 新建下载 | 搜索支持站点 |
+| :---: | :---: |
+| [![新建下载首页，可粘贴分享文案或拖入种子文件](docs/screenshots/home.jpg)](docs/screenshots/home.jpg) | [![在支持站点一览中搜索 YouTube，查看播放列表、短视频等解析选项](docs/screenshots/sites.jpg)](docs/screenshots/sites.jpg) |
 
-- **高清画质与编码**　同样是 1080p，也能看清 H.264、VP9、AV1 等编码，按播放设备选择。
-- **只要声音**　保留原音轨，或导出为 MP3、FLAC。转换为 FLAC 不会恢复有损音源已丢失的细节。
-- **只截一段**　在「片段截取」中填入 `00:12.500` 和 `00:27`，就能保存这段约 14.5 秒的演示。实际剪切位置取决于媒体源和处理方式。
-- **批量选集**　整套下载，或只勾选想看的几集。加载下一页时保留已有选择。
+## 下载队列
+
+多个任务同时下载时，上方曲线显示最近 **60 秒**的总速度。点选一个任务，右侧的「任务检查器」就会显示它的速度、已下载大小和预计剩余时间。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/queue-dark.jpg">
+  <img src="docs/screenshots/queue-light.jpg" width="100%" alt="拾帧下载队列，三个文件正在下载，一个正在等待，右侧显示选中任务的传输进度和剩余时间">
+</picture>
+
+<p align="center"><sub>本地文件传输演示 · 实际下载速度取决于网络和资源来源</sub></p>
 
 ## 网页视频、大文件和磁力链接也能下
 
@@ -36,16 +56,16 @@
 
 ## 开始使用
 
-### Windows x64 便携版
+### Windows x64 便携版 · 免安装
 
 1. 在 [Releases](https://github.com/machaoxin0407/shizhen/releases/tag/v2.0.0) 下载 **shizhen-v2.0.0-windows-x64.zip**，用同页的 SHA256SUMS.txt 核对下载。Source code 是给开发者的源码包。
 2. 退出旧版，把 ZIP 完整解压到一个有写入权限的新文件夹，双击「拾帧.exe」。需要 [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。
 3. 首次在「新建下载」点击 **获取并校验**，从 GitHub 和 gyan.dev 获取约 139 MiB 的媒体工具。成功后可直接使用。每个文件经过长度和 SHA-256 检查，保存在程序旁的 `engine` 目录。支持[离线配置](docs/ENGINE-SETUP.txt)。
-4. 粘贴链接、选择格式，点击「开始下载」。已有用户建议先备份本地记录。便携版免安装，记录和设置仍保存在当前 Windows 用户目录。
+4. 按 **Ctrl + V** 粘贴链接，选择格式，点击「开始下载」。已有用户建议先备份本地记录。便携版免安装，记录和设置仍保存在当前 Windows 用户目录。
 
 使用命令行时，可在解压目录打开 PowerShell，运行 `.\shizhen-cli.exe setup-engines` 完成首次配置，再运行 `.\shizhen-cli.exe doctor --json` 检查。
 
-### 从源码运行
+### 从源码运行（Rust + Tauri 2）
 
 请先按[构建指南](docs/BUILD.md)准备 Rust、WebView2 和媒体工具，随后在仓库根目录打开 PowerShell。
 
