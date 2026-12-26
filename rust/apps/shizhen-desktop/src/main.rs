@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod app_update;
 mod clipboard;
 mod commands;
 mod sniffer;
@@ -142,6 +143,10 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::bootstrap,
+            app_update::open_project,
+            app_update::check_app_update,
+            app_update::prepare_app_update,
+            app_update::cancel_app_update,
             commands::view_queue_dashboard,
             commands::view_completed,
             commands::view_inspect_job,

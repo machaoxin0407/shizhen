@@ -92,7 +92,7 @@ pub async fn install(folder: &Path, proxy: Option<&str>, status: impl Fn(String)
     if dest.exists() { return Err("已存在 engine 目录。为保护现有文件，请在新的空目录中解压便携版后重试。".into()); }
     let mut builder = reqwest::Client::builder().https_only(true)
         .connect_timeout(Duration::from_secs(25)).timeout(Duration::from_secs(900))
-        .user_agent("Shizhen/2.0.0");
+        .user_agent(concat!("Shizhen/",env!("CARGO_PKG_VERSION")));
     if let Some(p) = proxy.filter(|v| !v.trim().is_empty()) {
         builder = builder.proxy(reqwest::Proxy::all(p).map_err(|_| "代理地址无效。")?);
     }

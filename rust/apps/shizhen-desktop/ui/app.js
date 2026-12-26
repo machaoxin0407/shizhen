@@ -324,6 +324,7 @@ async function init() {
   bindSplitters();
 
   const boot = await invoke("bootstrap");
+  await initUpdates(boot.appVersion);
   state.prefs = boot.prefs;
   state.chrome = boot.chrome || null;
   state.dashboard = boot.dashboard || null;
@@ -558,6 +559,7 @@ function bindSplitters() {
 
 /* ==================== Event Bindings ==================== */
 function bindEvents() {
+  bindProjectActions();
   // Frameless Titlebar Drag & Double-Click Maximize
   $("titlebar").addEventListener("mousedown", (e) => {
     if (e.button !== 0) return;
@@ -3297,6 +3299,127 @@ function cancelPostActionCountdown() {
   $("post-action-banner").classList.add("hidden");
 }
 
+// App releases are independent of the optional yt-dlp runtime.
+const releases = { current: "", latest: null, folder: "", busy: false };
+const updateKey = "shizhen.appCheck.";
+function readUpdateSetting(key) {
+  try { return window.localStorage.getItem(updateKey + key); } catch { return null; }
+}
+function saveUpdateSetting(key, value) {
+  try { window.localStorage.setItem(updateKey + key, value); return true; } catch { return false; }
+}
+
+function showRelease(info) {
+  releases.latest = info;
+  const newer = info.available;
+  const status = $("status-version");
+  status.textContent = newer ? "新版 v" + info.version : "v" + releases.current;
+  status.classList.toggle("has-update", newer);
+  $("app-release-panel").classList.toggle("hidden", !newer);
+  $("app-update-status").textContent = newer ? "发现新版本 v" + info.version
+    : (info.version === releases.current ? "当前已是最新正式版。" : "当前版本高于 GitHub 最新正式版 v" + info.version + "。");
+  if (!newer) return;
+  $("app-release-title").textContent = "v" + info.version + (info.size ? " · " + fmtSize(info.size) : "");
+  $("app-notes").textContent = info.notes || "完整更新说明见 GitHub 发布页。";
+  $("app-download").hidden = !info.digest || !!releases.folder;
+  $("app-reveal").hidden = !releases.folder;
+  $("app-update-hint").textContent = releases.folder
+    ? "已校验并解压到 " + releases.folder + "。请等任务完成，从托盘退出旧版，再运行新目录的「拾帧.exe」。可复用旧版的 engine 文件夹。"
+    : info.digest ? "选择保存位置后，校验 SHA-256 并解压到新文件夹。不会覆盖或重启当前版本。"
+    : "暂无可校验的 Windows x64 便携包，请查看发布页。";
+}
+
+async function checkAppUpdate() {
+  if (releases.busy || !releases.current) return;
+  releases.busy = true;
+  $("app-check").disabled = $("app-download").disabled = true;
+  $("app-update-status").textContent = "正在连接 GitHub，检查拾帧正式版…";
+  const checked = Date.now();
+  saveUpdateSetting("last", String(checked));
+  try {
+    const info = await invoke("check_app_update");
+    if (info.digest !== releases.latest?.digest || info.version !== releases.latest?.version) releases.folder = "";
+    showRelease(info);
+    saveUpdateSetting("cache", JSON.stringify({ current: releases.current, checked, info }));
+  } catch (err) {
+    $("app-update-status").textContent = String(err);
+  } finally {
+    $("app-check").disabled = $("app-download").disabled = false;
+    releases.busy = false;
+  }
+}
+
+async function prepareAppUpdate() {
+  const info = releases.latest;
+  if (releases.busy || !info?.available || !info.digest) return;
+  releases.busy = true;
+  $("app-check").disabled = $("app-download").disabled = true;
+  try {
+    const directory = await dialog.open({ directory: true, title: "选择新版保存位置（将新建独立文件夹）" });
+    if (!directory) return;
+    $("app-cancel").hidden = false;
+    $("app-cancel").disabled = false;
+    $("app-download").hidden = true;
+    $("app-update-status").textContent = "正在核对版本与下载地址…";
+    releases.folder = await invoke("prepare_app_update", { version: info.version, digest: info.digest, directory });
+    showRelease(info);
+    $("app-update-status").textContent = "新版已准备好，当前仍在运行 v" + releases.current + "。";
+    showToast("拾帧 v" + info.version + " 已准备好");
+  } catch (err) {
+    $("app-update-status").textContent = String(err);
+  } finally {
+    $("app-cancel").hidden = true;
+    $("app-download").hidden = !!releases.folder;
+    $("app-check").disabled = $("app-download").disabled = false;
+    releases.busy = false;
+  }
+}
+
+async function initUpdates(version) {
+  releases.current = version;
+  $("brand-version").textContent = $("status-version").textContent = $("about-version").textContent = "v" + version;
+  const auto = $("app-auto");
+  auto.checked = readUpdateSetting("auto") === "1";
+  auto.addEventListener("change", () => {
+    if (!saveUpdateSetting("auto", auto.checked ? "1" : "0")) {
+      auto.checked = !auto.checked;
+      showToast("无法保存更新偏好，请改用手动检查。");
+    }
+  });
+  await listen("app:update-progress", ({ payload }) => {
+    if ($("app-cancel").hidden) return;
+    $("app-update-status").textContent = payload < 100 ? "正在下载便携包 · " + payload + "%" : "正在校验并解压…";
+  });
+  if (!auto.checked) return;
+  const age = Date.now() - Number(readUpdateSetting("last"));
+  if (age < 0 || age >= 86400000) {
+    void checkAppUpdate();
+  } else {
+    try {
+      const cached = JSON.parse(readUpdateSetting("cache"));
+      if (cached?.current === version && Date.now() - cached.checked < 86400000 && cached.info?.available) showRelease(cached.info);
+    } catch { /* A missing local cache does not block manual updates. */ }
+  }
+}
+
+function bindProjectActions() {
+  const openAbout = () => { switchPage("settings"); switchSettingsTab("about"); };
+  $("status-version").addEventListener("click", openAbout);
+  $("help-about").addEventListener("click", openAbout);
+  for (const [id, page] of [["star-project","star"], ["star-about","star"], ["app-releases","releases"], ["app-feedback","issues"]]) {
+    $(id).addEventListener("click", async () => {
+      try {
+        await invoke("open_project", { page });
+        if (page === "star") showToast("在 GitHub 仓库右上角点击 Star 即可支持拾帧，感谢你！");
+      } catch (err) { showToast(String(err)); }
+    });
+  }
+  $("app-check").addEventListener("click", checkAppUpdate);
+  $("app-download").addEventListener("click", prepareAppUpdate);
+  $("app-cancel").addEventListener("click", () => invoke("cancel_app_update").catch(showToast));
+  $("app-reveal").addEventListener("click", () => invoke("open_path", { path: releases.folder }).catch(showToast));
+}
+
 async function handleCheckAndUpdateEngine() {
   const btn = $("btn-check-update");
   btn.disabled = true;
@@ -3317,7 +3440,7 @@ async function handleCheckAndUpdateEngine() {
     showToast(String(err));
   } finally {
     btn.disabled = false;
-    btn.textContent = "检查更新";
+    btn.textContent = "更新解析引擎";
   }
 }
 

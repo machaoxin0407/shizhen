@@ -1190,3 +1190,26 @@ code {
   }
   .a-insp-splitter { display: none; }
 }
+
+/* GitHub support and portable releases */
+.a-star-link, #status-version {
+  background: transparent; border: none; color: inherit; font: inherit;
+}
+.a-star-link {
+  display: inline-flex; gap: 5px; align-items: center; padding: 3px 9px;
+  margin-left: 5px; font-size: 12px; font-weight: 500; cursor: pointer;
+  border: 1px solid var(--a-stroke-strong); border-radius: 6px; background: var(--a-layer);
+}
+.a-star-link:hover { background: var(--a-control-hover); }
+.a-star-link:hover .ic, #star-about:hover .ic { color: #b57700; fill: #ffd463; }
+#status-version:hover { background: var(--a-hover); }
+#status-version.has-update { color: var(--a-accent); background: var(--a-accent-soft); }
+.a-about { background: linear-gradient(110deg, var(--a-accent-soft), var(--a-layer-strong)); }
+.a-about .a-set-title { font-size: 15px; font-weight: 600; }
+#about-version { color: var(--a-ink-2); margin-left: 4px; font-size: 12px; font-weight: 400; }
+#app-release-panel { align-items: flex-start; }
+#app-release-panel .a-set-info { flex-basis: 100%; }
+#app-release-panel [hidden] { display: none; }
+#app-notes { white-space: pre-wrap; font-size: 12px; line-height: 1.6; max-height: 145px;
+  overflow: auto; margin: 6px 0; color: var(--a-ink-2); }
+#app-update-hint, #app-notes { overflow-wrap: anywhere; user-select: text; }

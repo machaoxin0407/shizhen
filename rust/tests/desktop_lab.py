@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tests'))
 import fixtures, bt_fixture
-APP = ROOT / 'dist/拾帧-rust-v2.0.0/拾帧.exe'
+APP = ROOT / 'dist/拾帧-rust-v2.1.0/拾帧.exe'
 
 def require_idle_desktop():
     # The single-instance plugin forwards URLs to an existing profile.

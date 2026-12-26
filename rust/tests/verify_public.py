@@ -31,6 +31,13 @@ def main():
     bundle = args.zip.resolve()
     cache = args.cache.resolve()
     assert sha(bundle.read_bytes()) == Path(str(bundle) + ".sha256").read_text().split()[0]
+    manifest = json.loads((bundle.parent / "update.json").read_text("utf8"))
+    version = tomllib.loads((ROOT / "rust/Cargo.toml").read_text("utf8"))["workspace"]["package"]["version"]
+    assert manifest["tag_name"] == "v" + version and manifest["body"].strip()
+    assert not manifest["draft"] and not manifest["prerelease"]
+    assert json.loads((ROOT / "rust/apps/shizhen-desktop/tauri.conf.json").read_text("utf8"))["version"] == version
+    assert manifest["assets"] == [{"name": f"shizhen-v{version}-windows-x64.zip",
+                                   "size": bundle.stat().st_size, "digest": "sha256:" + sha(bundle.read_bytes())}]
     with tempfile.TemporaryDirectory(prefix="shizhen-portable-", ignore_cleanup_errors=True) as t:
         lab = Path(t)
         with zipfile.ZipFile(bundle) as z:

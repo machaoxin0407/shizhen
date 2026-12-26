@@ -32,6 +32,7 @@ use crate::win_chrome::{self, SystemChromeInfo};
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BootstrapDto {
+    pub app_version: &'static str,
     pub prefs: Preferences,
     pub jobs: Vec<Job>,
     pub engine_ready: bool,
@@ -125,6 +126,7 @@ pub async fn bootstrap(
     }
     let dashboard = state.build_dashboard_vm();
     Ok(BootstrapDto {
+        app_version: env!("CARGO_PKG_VERSION"),
         prefs: state.prefs.lock().unwrap().clone(),
         jobs: state.jobs.lock().unwrap().clone(),
         engine_ready: ready,

@@ -39,7 +39,7 @@ pub fn build_diagnostic_report(
     let mut out = String::new();
     out.push_str("# 拾帧 · 诊断报告（已自动脱敏）\n");
     out.push_str(&format!("- 生成时间: {}\n", Local::now().format("%Y-%m-%d %H:%M:%S")));
-    out.push_str(&format!("- 应用版本: 拾帧 v2.0.0 (Rust + Tauri 2)\n"));
+    out.push_str(&format!("- 应用版本: 拾帧 v{} (Rust + Tauri 2)\n", env!("CARGO_PKG_VERSION")));
     out.push_str(&format!("- 运行平台: {} / {}\n", std::env::consts::OS, std::env::consts::ARCH));
     out.push_str(&format!(
         "- 引擎状态: ready={} | yt-dlp={} | js_runtime={} | probe=shizhen-probe (zero ffprobe)\n",

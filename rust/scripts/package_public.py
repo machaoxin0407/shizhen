@@ -12,7 +12,7 @@ from pathlib import Path
 import tomllib
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = "2.0.0"
+VERSION = tomllib.loads((ROOT / "rust/Cargo.toml").read_text("utf8"))["workspace"]["package"]["version"]
 SLUG = f"shizhen-v{VERSION}-windows-x64"
 SDK = "86545b66cdb0603bc26b626fb9ad610cb6e71f28d468f5ea66df23b03dda96d5"
 THIRD = ROOT / "third-party"
@@ -137,6 +137,15 @@ def main():
         temp.replace(dest)
     digest = sha(dest.read_bytes())
     (out / (dest.name + ".sha256")).write_text(digest + "  " + dest.name + "\n", encoding="ascii")
+    changes = (ROOT / "CHANGELOG.md").read_text("utf8").split("\n## ", 2)[1]
+    require(changes.startswith(f"v{VERSION} "), "Add release notes to CHANGELOG.md first")
+    manifest = {
+        "tag_name": f"v{VERSION}", "draft": False, "prerelease": False,
+        "body": changes.split("\n", 1)[1].strip(),
+        "assets": [{"name": dest.name, "size": dest.stat().st_size, "digest": "sha256:" + digest}],
+    }
+    (out / "update.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+                                      encoding="utf8", newline="\n")
     print(dest.name, dest.stat().st_size, digest)
 
 

@@ -16,6 +16,7 @@
       <symbol id="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></symbol>
       <symbol id="ic-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
       <symbol id="ic-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+      <symbol id="ic-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 2 3.1 6.4 7 1-5 5 1.2 7L12 18l-6.3 3.4 1.2-7-5-5 7-1Z"/></symbol>
       <symbol id="ic-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
       <symbol id="ic-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
       <symbol id="ic-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
@@ -70,7 +71,10 @@
         </button>
         <img src="./logo.png" class="a-brand-logo" alt="拾帧" />
         <span class="a-brand-name">拾帧</span>
-        <span class="a-brand-ver">v2.0</span>
+        <span class="a-brand-ver" id="brand-version"></span>
+        <button class="a-star-link" id="star-project" title="打开 GitHub 仓库，在右上角点 Star 支持拾帧" aria-label="前往 GitHub 给拾帧点 Star">
+          <svg class="ic xs"><use href="#ic-star"/></svg>GitHub Star
+        </button>
       </div>
 
       <!-- Argus Centered Omni-Bar (Quick Paste URL or Search Tasks) -->
@@ -418,9 +422,63 @@
                 <button class="a-set-nav" data-set-tab="engine">
                   <svg class="ic xs"><use href="#ic-settings"/></svg>高级与引擎
                 </button>
+                <button class="a-set-nav" data-set-tab="about">
+                  <svg class="ic xs"><use href="#ic-help"/></svg>关于与更新
+                </button>
               </div>
 
               <div>
+                <div class="a-set-group" data-set-group="about">
+                  <div class="a-set-heading">关于与更新</div>
+                  <div class="a-set-row a-about">
+                    <img src="./logo.png" width="42" height="42" alt="" />
+                    <div class="a-set-info">
+                      <div class="a-set-title">拾帧 · 全能下载器 <span id="about-version"></span></div>
+                      <div class="a-set-desc">Windows x64 便携版 · MIT 开源</div>
+                    </div>
+                    <button class="a-btn sm" id="star-about"><svg class="ic xs"><use href="#ic-star"/></svg>去 GitHub 点 Star</button>
+                  </div>
+                  <div class="a-set-row">
+                    <div class="a-set-info">
+                      <div class="a-set-title">拾帧应用更新</div>
+                      <div class="a-set-desc" id="app-update-status" role="status">从 GitHub 检查正式版，不影响当前下载。</div>
+                    </div>
+                    <div class="a-set-ctrl">
+                      <button class="a-btn sm" id="app-releases">发布页</button>
+                      <button class="a-btn sm primary" id="app-check">检查更新</button>
+                    </div>
+                  </div>
+                  <div class="a-set-row hidden" id="app-release-panel">
+                    <div class="a-set-info">
+                      <div class="a-set-title" id="app-release-title"></div>
+                      <div id="app-notes"></div>
+                      <div class="a-set-desc" id="app-update-hint"></div>
+                    </div>
+                    <div class="a-set-ctrl">
+                      <button class="a-btn sm" id="app-cancel" hidden>取消下载</button>
+                      <button class="a-btn sm primary" id="app-download" hidden>下载并解压</button>
+                      <button class="a-btn sm primary" id="app-reveal" hidden>打开新版目录</button>
+                    </div>
+                  </div>
+                  <div class="a-set-row">
+                    <div class="a-set-info">
+                      <div class="a-set-title">启动时检查新版</div>
+                      <div class="a-set-desc">每天最多自动检查一次，只在左下角提醒，不自动下载。</div>
+                    </div>
+                    <label class="a-switch">
+                      <input type="checkbox" id="app-auto" aria-label="启动时检查新版" />
+                      <span class="a-switch-track"><span class="a-switch-thumb"></span></span>
+                    </label>
+                  </div>
+                  <div class="a-set-row">
+                    <div class="a-set-info">
+                      <div class="a-set-title">建议与反馈</div>
+                      <div class="a-set-desc">提交问题前，请移除 Cookie、私人路径和带签名的链接。</div>
+                    </div>
+                    <button class="a-btn sm" id="app-feedback">打开 GitHub Issues</button>
+                  </div>
+                </div>
+
                 <!-- Group 1: General & Appearance -->
                 <div class="a-set-group active" data-set-group="general">
                   <div class="a-set-heading">常规与外观</div>
@@ -685,7 +743,7 @@
                       <div class="a-set-desc" id="settings-engine-info">正在检测引擎信息…</div>
                     </div>
                     <div class="a-set-ctrl a-inline">
-                      <button class="a-btn sm" id="btn-check-update">检查更新</button>
+                      <button class="a-btn sm" id="btn-check-update">更新解析引擎</button>
                       <button class="a-btn subtle sm" id="btn-export-diag">诊断报告</button>
                       <button class="a-btn subtle sm" id="btn-open-data-dir">数据目录</button>
                     </div>
@@ -702,6 +760,7 @@
                 <h1>使用帮助</h1>
                 <p class="a-subtitle">3 步快速上手与日常下载常见问题解答</p>
               </div>
+              <button class="a-btn sm" id="help-about">关于与更新</button>
             </div>
 
             <div class="a-steps">
@@ -766,7 +825,7 @@
 
             <details class="a-details">
               <summary>关于拾帧架构与隐私保护说明</summary>
-              <p>拾帧 v2.0 采用 Rust 轻量引擎与 Argus 风格分层架构（纯 Rust 展示逻辑层 + Win11 原生 Mica 融合窗口）。隐私识别窗口全程在独立无痕会话中运行，会话凭证仅驻留内存并在任务结束或关闭后立即销毁，绝不写入本地配置。</p>
+              <p>拾帧采用 Rust 轻量引擎与 Argus 风格分层架构（纯 Rust 展示逻辑层 + Win11 原生 Mica 融合窗口）。隐私识别窗口全程在独立无痕会话中运行，会话凭证仅驻留内存并在任务结束或关闭后立即销毁，绝不写入本地配置。</p>
             </details>
           </section>
         </main>
@@ -780,7 +839,7 @@
     <!-- 4. 28px Argus Global Precision Status Bar -->
     <footer class="a-status">
       <div class="a-status-left tabular">
-        <span class="a-status-item">v2.0.0</span>
+        <button class="a-status-item clickable" id="status-version" title="关于拾帧与应用更新">关于拾帧</button>
         <span class="a-status-item clickable" id="status-engine-btn" title="查看引擎与更新">
           <span class="a-dot" id="engine-dot"></span>
           <span id="engine-status-text">检测引擎…</span>
