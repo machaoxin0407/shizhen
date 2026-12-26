@@ -1104,54 +1104,20 @@ pub async fn get_supported_sites(state: State<'_, Arc<AppState>>) -> Result<Vec<
     engine.sites().await.map_err(|e| e.to_string())
 }
 
-#[tauri::command]
-pub fn open_path(path: String) -> Result<(), String> {
-    if path.trim().is_empty() || !Path::new(&path).exists() {
-        return Err("目标文件或文件夹不存在。".into());
-    }
-    #[cfg(windows)]
-    {
-        let _ = std::process::Command::new("explorer").arg(&path).spawn();
-        return Ok(());
-    }
-    #[cfg(target_os = "macos")]
-    {
-        let _ = std::process::Command::new("open").arg(&path).spawn();
-        return Ok(());
-    }
-    #[cfg(all(unix, not(target_os = "macos")))]
-    {
-        let _ = std::process::Command::new("xdg-open").arg(&path).spawn();
-        return Ok(());
-    }
+async fn show_path(path: String, reveal: bool) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || crate::location::show(Path::new(&path), reveal))
+        .await
+        .map_err(|_| "无法访问保存位置。".to_owned())?
 }
 
 #[tauri::command]
-pub fn reveal_in_folder(path: String) -> Result<(), String> {
-    let p = Path::new(&path);
-    if !p.exists() {
-        return Err("文件已被移动或删除。".into());
-    }
-    #[cfg(windows)]
-    {
-        let _ = std::process::Command::new("explorer")
-            .arg(format!("/select,{}", p.display()))
-            .spawn();
-        return Ok(());
-    }
-    #[cfg(target_os = "macos")]
-    {
-        let _ = std::process::Command::new("open")
-            .args(["-R", &path])
-            .spawn();
-        return Ok(());
-    }
-    #[cfg(all(unix, not(target_os = "macos")))]
-    {
-        let dir = p.parent().unwrap_or(p);
-        let _ = std::process::Command::new("xdg-open").arg(dir).spawn();
-        return Ok(());
-    }
+pub async fn open_path(path: String) -> Result<(), String> {
+    show_path(path, false).await
+}
+
+#[tauri::command]
+pub async fn reveal_in_folder(path: String) -> Result<(), String> {
+    show_path(path, true).await
 }
 
 #[tauri::command]
@@ -1247,8 +1213,9 @@ pub async fn sniffer_inspect_candidate(
         from_page: true,
     };
     let engine = state.engine.read().unwrap().clone();
+    let cancel = state.begin_inspect_token(true);
     let res = engine
-        .inspect(&target, 0, Some(&mut pm))
+        .inspect_cancellable(&target, 0, Some(&mut pm), cancel)
         .await
         .map_err(|e| e.to_string())?;
     state

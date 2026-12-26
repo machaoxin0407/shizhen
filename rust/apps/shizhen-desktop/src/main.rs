@@ -3,6 +3,7 @@
 mod app_update;
 mod clipboard;
 mod commands;
+mod location;
 mod sniffer;
 mod state;
 mod tray;

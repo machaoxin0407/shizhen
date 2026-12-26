@@ -443,7 +443,7 @@ impl AppState {
 
         self.cancels.lock().unwrap().remove(&id);
         self.live_transfers.lock().unwrap().remove(&id);
-        let mut completed_title: Option<(String, u64)> = None;
+        let mut completed = None;
         match result {
             Ok(saved) => {
                 if let Some(pm) = self.page_media.lock().unwrap().remove(&id) {
@@ -460,7 +460,7 @@ impl AppState {
                     j.saved_duration = saved.duration;
                     j.companion_files = saved.companions;
                     j.completed_at = Some(Utc::now());
-                    completed_title = Some((j.title.clone(), saved.bytes));
+                    completed = Some((j.title.clone(), saved.bytes, j.file_path.clone()));
                 }
             }
             Err(err) => {
@@ -484,7 +484,7 @@ impl AppState {
         self.persist();
         self.emit_jobs(&app);
 
-        if let Some((title, bytes)) = completed_title {
+        if let Some((title, bytes, output_path)) = completed {
             let prefs = self.prefs.lock().unwrap().clone();
             if prefs.notify_on_complete {
                 let body = if bytes > 0 {
@@ -507,7 +507,7 @@ impl AppState {
             };
             if !any_pending && prefs.post_action != "none" && !crate::app_update::pending() {
                 match prefs.post_action.as_str() {
-                    "open_dir" => tray::execute_post_action("open_dir", &prefs.directory),
+                    "open_dir" => tray::execute_post_action("open_dir", &output_path),
                     "sleep" | "shutdown" => {
                         if any_failed {
                             tray::send_notification(

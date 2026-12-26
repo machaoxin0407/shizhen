@@ -99,20 +99,10 @@ pub fn execute_post_action(action: &str, directory: &str) {
     }
     match action {
         "open_dir" => {
-            if !directory.trim().is_empty() && std::path::Path::new(directory).exists() {
-                #[cfg(windows)]
-                {
-                    let _ = std::process::Command::new("explorer").arg(directory).spawn();
-                }
-                #[cfg(target_os = "macos")]
-                {
-                    let _ = std::process::Command::new("open").arg(directory).spawn();
-                }
-                #[cfg(all(unix, not(target_os = "macos")))]
-                {
-                    let _ = std::process::Command::new("xdg-open").arg(directory).spawn();
-                }
-            }
+            let output = std::path::PathBuf::from(directory);
+            tauri::async_runtime::spawn_blocking(move || {
+                let _ = crate::location::show(&output, true);
+            });
         }
         "sleep" => {
             #[cfg(windows)]

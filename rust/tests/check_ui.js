@@ -44,11 +44,14 @@ const window = {
         events["app:update-restarting"]();
         return;
       }
-      if (name === "bootstrap") return { appVersion: "2.2.1", prefs: {}, portableSetup: true };
+      if (name === "bootstrap") return { appVersion: "2.2.2", prefs: {}, portableSetup: true };
       if (name === "setup_engines") return "2026.12.12";
       if (name === "view_inspect_job") return {
         id: "new", phase: "Downloading", percent: 40, speed: { value: "0", unit: "KB/s" },
       };
+      if (name === "cancel_inspect") { window.cancels++; return; }
+      if (window.pending && ["inspect_url","inspect_magnet","sniffer_inspect_candidate"].includes(name))
+        return new Promise((resolve,reject)=>window.pending.push({resolve,reject}));
       if (name === "inspect_url") return { Entries: [{ Index: 2 }] };
       if (name === "validate_clip_range") return { StartSeconds: 1.375, EndSeconds: null };
       if (name === "view_group_formats") return {
@@ -69,7 +72,7 @@ const load = new Function("window", "document", "events", "check", "noop", sourc
   handlePasteFromClipboard = noop;
   return (async () => {
     await init();
-    check($("status-version").textContent === "v2.2.1" && !window.updateCalls && !window.page, "offline by default");
+    check($("status-version").textContent === "v2.2.2" && !window.updateCalls && !window.page, "offline by default");
     await events["star-project:click"]();
     check(window.page === "star" && !window.updateCalls, "Star navigates only on request");
     await events["status-version:click"]();
@@ -78,7 +81,7 @@ const load = new Function("window", "document", "events", "check", "noop", sourc
     await events["app-check:click"]();
     check(!$("app-check").disabled && $("app-update-status").textContent === "offline","manual retry");
     window.offline=false;
-    window.release={version:"2.2.1",available:false};
+    window.release={version:"2.2.2",available:false};
     await events["app-check:click"]();
     check($("app-update-status").textContent.includes("最新正式版"),"up to date");
     window.release={version:"2.3.0",available:true,notes:"<b>text</b>",size:4096};
@@ -89,7 +92,7 @@ const load = new Function("window", "document", "events", "check", "noop", sourc
     check(window.updateCalls===4 && !$("app-download").hidden,"deduplicated");
     $("app-auto").checked = true;
     events["app-auto:change"]();
-    await initUpdates("2.2.1");
+    await initUpdates("2.2.2");
     check(window.updateCalls===4 && $("status-version").textContent.includes("2.3.0"),"daily cache");
     startPostActionCountdown("shutdown", 15);
     window.cancelUpgrade = true;
@@ -111,6 +114,41 @@ const load = new Function("window", "document", "events", "check", "noop", sourc
       events.keydown({ key: "v", ctrlKey: true, preventDefault() { intercepted = true; } });
       check(intercepted === !["text", "url"].includes(type), "paste on " + type);
     }
+    const notices = [];
+    showToast = (msg) => notices.push(msg);
+    window.pending = [];
+    window.cancels = 0;
+    const first = inspectSingleUrl("https://example.org/a");
+    const current = inspectSingleUrl("https://example.org/b");
+    window.pending[0].reject("已取消解析。");
+    await first;
+    check(!notices.length && $("parse-status").innerHTML.includes("btn-parse-cancel"), "old cancellation hid new inspection or showed a toast");
+    const duplicate = inspectSingleUrl("https://example.org/b");
+    check(window.pending.length === 2, "duplicate inspection");
+    window.pending[1].resolve({Title:"current",Formats:[]});
+    await Promise.all([current,duplicate]);
+    check($("probe-title").textContent==="current" && !$("parse-status").innerHTML, "current inspection completed");
+    const late = inspectSingleUrl("https://example.org/c");
+    const latest = inspectSingleUrl("https://example.org/d");
+    window.pending[3].resolve({Title:"latest",Formats:[]});
+    await latest;
+    window.pending[2].resolve({Title:"late",Formats:[]});
+    await late;
+    check($("probe-title").textContent==="latest" && !notices.length,"late result overwrote new selection");
+    const cancelled = inspectSingleUrl("https://example.org/e");
+    events["btn-parse-cancel:click"]();
+    check(window.cancels===1 && !$("parse-status").innerHTML, "cancel immediately");
+    window.pending[4].reject("已取消解析。");
+    await cancelled;
+    check(notices.length===1 && notices[0]==="已取消解析","only explicit cancel shows notice");
+    const cleared = inspectMagnet("magnet:?test");
+    resetNewPage();
+    window.pending[5].reject("已取消解析。");
+    await cleared;
+    check(window.cancels===2 && notices.length===1 && !$("parse-status").innerHTML,"clear invalidates inspection");
+    window.pending=null;
+    showToast=noop;
+    print("PASS duplicate inspection, superseded cancel, late result, manual cancel and reset");
     await showProbeResult({ Formats: [] }, {}, null);
     for (const codec of ["AV1", "H.264", "VP9"]) check($("quality-groups").innerHTML.includes(codec), codec);
     check(($("quality-groups").innerHTML.match(/MP3/g) || []).length === 1, "duplicate audio label");

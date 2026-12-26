@@ -1,4 +1,4 @@
-拾帧 v2.2.1 · Windows x64 便携版
+拾帧 v2.2.2 · Windows x64 便携版
 
 完整解压到有写入权限的文件夹。保留本说明及 WebView2Loader.dll。
 请先关闭旧版。应用沿用 %LOCALAPPDATA%\Shizhen 下的本地历史和设置。
@@ -19,4 +19,4 @@
 第三方组件和构建说明见 THIRD-PARTY.md。licenses 目录包含许可与清单。
 sources 中是 MPL-2.0 组件的完整原始源码包，扩展名 .crate，格式为 tar.gz。
 这些组件分别适用 MPL-2.0，全文见 licenses/MPL-2.0.txt。
-拾帧源码 https://github.com/machaoxin0407/shizhen/tree/v2.2.1
+拾帧源码 https://github.com/machaoxin0407/shizhen/tree/v2.2.2

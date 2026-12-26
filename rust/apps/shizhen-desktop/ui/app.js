@@ -77,7 +77,10 @@ function showToast(msg) {
   el.textContent = msg;
   el.classList.remove("hidden");
   clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => el.classList.add("hidden"), 3000);
+  showToast._t = setTimeout(() => {
+    el.classList.add("hidden");
+    el.textContent = "";
+  }, 3000);
 }
 
 function esc(str) {
@@ -1043,6 +1046,8 @@ async function pickTempSaveDir() {
 }
 
 function resetNewPage() {
+  ++parseInputSequence;
+  cancelActiveInspection(false);
   $("url-input").value = "";
   $("probe-card").classList.add("hidden");
   $("batch-list").classList.add("hidden");
@@ -1110,10 +1115,13 @@ function openSnifferWithUrl(url = "", rebindJob = null) {
   }
 }
 
+let parseInputSequence = 0;
 async function handleParseInput() {
+  const sequence = ++parseInputSequence;
   const raw = $("url-input").value.trim();
   if (!raw) return showToast("请先粘贴至少一个链接或磁力地址。");
   const parsed = await invoke("parse_links", { text: raw });
+  if (sequence !== parseInputSequence || $("url-input").value.trim() !== raw) return;
   if (parsed.links.length === 0) {
     return showToast(parsed.invalidMagnets > 0 ? "磁力链接不完整，请重新复制完整的 magnet:? 链接。" : "未识别到有效的网页链接或磁力地址。");
   }
@@ -1128,6 +1136,7 @@ async function handleParseInput() {
     return inspectSingleUrl(item.url);
   }
 
+  cancelActiveInspection(false);
   state.batchTempDir = "";
   const box = $("batch-list");
   box.classList.remove("hidden");
@@ -1199,6 +1208,7 @@ async function pickQualityForOverride(formats, prefValue) {
 }
 
 async function enqueueBatchLinks(links) {
+  cancelActiveInspection(false);
   const httpLinks = links.filter((l) => !l.isMagnet);
   if (httpLinks.length === 0) return showToast("磁力链接需要先逐条勾选文件。");
   state.batchAbort = false;
@@ -1276,14 +1286,11 @@ async function enqueueBatchLinks(links) {
   if (ok > 0) switchPage("queue");
 }
 
-function setParseLoading(text, onCancel = null, cancelLabel = "取消解析") {
+function setParseLoading(text, onCancel, cancelLabel = "取消") {
   const el = $("parse-status");
   el.className = "a-card a-status-card";
   el.innerHTML = `<span class="a-spinner"></span><span>${esc(text)}</span><button class="a-btn subtle xs a-status-cancel" id="btn-parse-cancel">${esc(cancelLabel)}</button>`;
-  $("btn-parse-cancel")?.addEventListener("click", () => {
-    if (typeof onCancel === "function") onCancel();
-    else invoke("cancel_inspect").catch(() => {});
-  });
+  $("btn-parse-cancel")?.addEventListener("click", onCancel);
   updateQuickHubVisibility();
 }
 
@@ -1330,41 +1337,58 @@ function clearParseStatus() {
   updateQuickHubVisibility();
 }
 
-async function inspectSingleUrl(url, item = null) {
-  setParseLoading("正在读取链接信息…");
+// A replacement cancels the old backend token. Only the current request
+// owns the loading card, result and notifications, even if replies race.
+let activeInspection = null;
+
+function cancelActiveInspection(notify) {
+  if (!activeInspection) return;
+  activeInspection = null;
+  clearParseStatus();
+  invoke("cancel_inspect").catch(() => {});
+  if (notify) showToast("已取消解析");
+}
+
+async function runInspection(command, args, source, label) {
+  const key = JSON.stringify([command, args, source.Url]);
+  if (activeInspection?.key === key) return;
+  const request = { key };
+  activeInspection = request;
+  if ($("toast").textContent === "已取消解析") {
+    $("toast").classList.add("hidden");
+    $("toast").textContent = "";
+  }
   $("probe-card").classList.add("hidden");
+  state.currentProbe = null;
+  setParseLoading(label, () => {
+    if (activeInspection === request) cancelActiveInspection(true);
+  });
   try {
-    const res = await invoke("inspect_url", { url, item, page: 0 });
-    clearParseStatus();
-    if (res.Entries && res.Entries.length > 0) return openPlaylistModal(res, url);
-    if (res.GalleryItems && res.GalleryItems.length > 0) return openGalleryModal(res, url);
-    await showProbeResult(res, { Url: url, Item: item, FromPage: false }, null);
+    const res = await invoke(command, args);
+    if (activeInspection !== request) return;
+    if (command === "inspect_magnet") openMagnetModal(res);
+    else if (res.Entries?.length) openPlaylistModal(res, source.Url);
+    else if (res.GalleryItems?.length) openGalleryModal(res, source.Url);
+    else await showProbeResult(res, source, args.candidateUrl ?? null, request);
+    if (activeInspection === request) clearParseStatus();
   } catch (err) {
+    if (activeInspection !== request) return;
     const msg = String(err);
-    if (msg.includes("已取消")) {
-      clearParseStatus();
-      showToast("已取消解析");
-    } else {
-      setParseError(msg, url);
-    }
+    if (msg.includes("已取消")) clearParseStatus();
+    else setParseError(msg, source.Url);
+  } finally {
+    if (activeInspection === request) activeInspection = null;
   }
 }
 
-async function inspectMagnet(url) {
-  setParseLoading("正在查找磁力文件列表（最长等待 90 秒）…");
-  try {
-    const cat = await invoke("inspect_magnet", { url });
-    clearParseStatus();
-    openMagnetModal(cat);
-  } catch (err) {
-    const msg = String(err);
-    if (msg.includes("已取消")) {
-      clearParseStatus();
-      showToast("已取消磁力解析");
-    } else {
-      setParseError(msg, url);
-    }
-  }
+function inspectSingleUrl(url, item = null) {
+  return runInspection("inspect_url", { url, item, page: 0 },
+    { Url: url, Item: item, FromPage: false }, "正在解析链接，请稍候…");
+}
+
+function inspectMagnet(url) {
+  return runInspection("inspect_magnet", { url }, { Url: url },
+    "正在查找磁力文件列表（最长等待 90 秒）…");
 }
 
 async function handlePickTorrent() {
@@ -1438,7 +1462,9 @@ function selectedSubLabels(probe) {
   return [...labels, ...custom];
 }
 
-async function showProbeResult(probe, source, snifferCandidateUrl) {
+async function showProbeResult(probe, source, snifferCandidateUrl, request = null) {
+  const groups = await invoke("view_group_formats", { formats: probe.Formats || [] });
+  if (request && activeInspection !== request) return;
   state.currentProbe = probe;
   state.currentSource = source;
   state.currentSnifferUrl = snifferCandidateUrl;
@@ -1473,8 +1499,6 @@ async function showProbeResult(probe, source, snifferCandidateUrl) {
     saveDanmaku: Boolean(savedComp.SaveDanmaku) && Boolean(probe.HasDanmaku),
   };
 
-  // Delegate quality grouping & preference selection to pure Rust `shizhen-view-logic`!
-  const groups = await invoke("view_group_formats", { formats: probe.Formats || [] });
   state.selectedQualityIdx = groups.recommendedIdx || 0;
 
   const thumb = $("probe-thumb");
@@ -2700,14 +2724,8 @@ function renderSniffer() {
       state.snifferRebindJobId = null;
       state.snifferRebindJobTitle = "";
       switchPage("new");
-      setParseLoading("正在读取网页视频清晰度…");
-      try {
-        const probe = await invoke("sniffer_inspect_candidate", { candidateUrl: c.url });
-        clearParseStatus();
-        await showProbeResult(probe, { Url: s.pageUrl, Item: null, FromPage: true }, c.url);
-      } catch (err) {
-        setParseError(String(err), s.pageUrl);
-      }
+      await runInspection("sniffer_inspect_candidate", { candidateUrl: c.url },
+        { Url: s.pageUrl, Item: null, FromPage: true }, "正在读取网页视频清晰度…");
     });
   });
 }
