@@ -59,7 +59,7 @@ $env:SHIZHEN_ENGINE_DIR = (Resolve-Path .\engine).Path
     python rust/scripts/package_public.py
     # 仅官方维护者执行签名步骤
     .\rust\scripts\Sign-Release.ps1 -Directory .\dist
-    python rust/tests/verify_public.py dist/shizhen-v2.2.0-windows-x64.zip --cache engine-cache
+    python rust/tests/verify_public.py dist/shizhen-v2.2.1-windows-x64.zip --cache engine-cache
 
 按 [引擎清单](../rust/crates/shizhen-engine/engines.json) 准备缓存。验证脚本使用临时目录，检查清单、源包、失败保护、离线安装和 WebView2。公开版不含预装媒体工具，内部打包回归的 ZIP 不能上传。
 

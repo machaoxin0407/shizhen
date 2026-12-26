@@ -632,15 +632,20 @@ impl VideoEngine {
         });
 
         // Pure-Rust media verification via `shizhen-probe` (replaces 105 MB ffprobe.exe!).
+        let video_error = |reason: &str| {
+            let status = if shizhen_direct::output::keep_unverified_video(job, &file) {
+                "已在任务临时目录保留待核查文件，重试时将重新下载。"
+            } else {
+                "无法暂存待核查文件，请检查目录权限和文件占用。"
+            };
+            EngineError::msg(format!("视频校验失败，{reason}{status}"))
+        };
         let probed = match probe_file(&file) {
             Ok(p) => p,
+            Err(e) if !is_aud => return Err(video_error(&e.to_string())),
             Err(_) => {
                 clean_work_dir(job, true);
-                return Err(EngineError::msg(if is_aud {
-                    "音频校验失败，文件可能不完整。请重试。"
-                } else {
-                    "文件校验失败，视频可能不完整。请重试或选择其他画质。"
-                }));
+                return Err(EngineError::msg("音频校验失败，文件可能不完整。请重试。"));
             }
         };
         if is_aud {
@@ -648,9 +653,10 @@ impl VideoEngine {
                 clean_work_dir(job, true);
                 return Err(EngineError::msg("文件缺少音频轨道。"));
             }
-        } else if probed.pixels <= 0 || (job.quality.separate_audio && !probed.has_audio) {
-            clean_work_dir(job, true);
-            return Err(EngineError::msg("文件校验失败，视频可能不完整。请重试或选择其他画质。"));
+        } else if !probed.has_video || probed.pixels <= 0 {
+            return Err(video_error("未识别到有效的视频轨道或分辨率。"));
+        } else if job.quality.separate_audio && !probed.has_audio {
+            return Err(video_error("合并后的文件缺少音轨。"));
         }
 
         let is_bili = Url::parse(&job.source.url)

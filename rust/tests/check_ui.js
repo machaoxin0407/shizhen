@@ -44,7 +44,7 @@ const window = {
         events["app:update-restarting"]();
         return;
       }
-      if (name === "bootstrap") return { appVersion: "2.2.0", prefs: {}, portableSetup: true };
+      if (name === "bootstrap") return { appVersion: "2.2.1", prefs: {}, portableSetup: true };
       if (name === "setup_engines") return "2026.12.12";
       if (name === "view_inspect_job") return {
         id: "new", phase: "Downloading", percent: 40, speed: { value: "0", unit: "KB/s" },
@@ -69,7 +69,7 @@ const load = new Function("window", "document", "events", "check", "noop", sourc
   handlePasteFromClipboard = noop;
   return (async () => {
     await init();
-    check($("status-version").textContent === "v2.2.0" && !window.updateCalls && !window.page, "offline by default");
+    check($("status-version").textContent === "v2.2.1" && !window.updateCalls && !window.page, "offline by default");
     await events["star-project:click"]();
     check(window.page === "star" && !window.updateCalls, "Star navigates only on request");
     await events["status-version:click"]();
@@ -78,7 +78,7 @@ const load = new Function("window", "document", "events", "check", "noop", sourc
     await events["app-check:click"]();
     check(!$("app-check").disabled && $("app-update-status").textContent === "offline","manual retry");
     window.offline=false;
-    window.release={version:"2.2.0",available:false};
+    window.release={version:"2.2.1",available:false};
     await events["app-check:click"]();
     check($("app-update-status").textContent.includes("最新正式版"),"up to date");
     window.release={version:"2.3.0",available:true,notes:"<b>text</b>",size:4096};
@@ -89,7 +89,7 @@ const load = new Function("window", "document", "events", "check", "noop", sourc
     check(window.updateCalls===4 && !$("app-download").hidden,"deduplicated");
     $("app-auto").checked = true;
     events["app-auto:change"]();
-    await initUpdates("2.2.0");
+    await initUpdates("2.2.1");
     check(window.updateCalls===4 && $("status-version").textContent.includes("2.3.0"),"daily cache");
     startPostActionCountdown("shutdown", 15);
     window.cancelUpgrade = true;

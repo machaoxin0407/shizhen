@@ -436,7 +436,10 @@ fn read_vint(data: &[u8], mask_marker: bool) -> Option<(u64, usize)> {
         return None;
     }
     let mut val = if mask_marker {
-        (first & (0xFFu8 >> len)) as u64
+        // FFmpeg commonly encodes Segment, Void and TrackEntry sizes in
+        // eight bytes. Shifting a u8 by 8 panics in debug and can retain
+        // the marker in release, making a short Void swallow the Tracks.
+        u64::from(first) & (0xff_u64 >> len)
     } else {
         first as u64
     };
@@ -542,9 +545,7 @@ fn parse_ebml_elements(
             }
             _ => {}
         }
-        if end <= pos {
-            break;
-        }
+        // Even an empty element advanced past its ID and size above.
         pos = end;
     }
 }
@@ -564,6 +565,35 @@ fn read_be_uint(bytes: &[u8]) -> Option<u64> {
 mod tests {
     use super::*;
     use std::path::PathBuf;
+
+    #[test]
+    fn ebml_size_marker_is_removed_for_all_widths() {
+        for len in 1..=8 {
+            let mut size = vec![0; len];
+            size[0] = 0x80 >> (len - 1);
+            size[len - 1] |= 83;
+            assert_eq!(read_vint(&size, true), Some((83, len)));
+            assert_eq!(read_vint(&size[..len - 1], true), None);
+        }
+        assert_eq!(read_vint(&[0], true), None);
+        assert_eq!(read_vint(&[1, 255, 255, 255, 255, 255, 255, 255], true),
+                   Some(((1u64 << 56) - 1, 8)));
+    }
+
+    #[test]
+    fn ffmpeg_padding_before_4k_video_and_opus_tracks() {
+        // Unknown-length Segment, empty Void, padded Void, then two tracks.
+        let mut data = b"\x18\x53\x80\x67\xff\xec\x80\xec\x01\0\0\0\0\0\0\x53".to_vec();
+        data.extend([0; 83]);
+        data.extend(b"\x16\x54\xae\x6b\xff");
+        data.extend(b"\xae\x01\0\0\0\0\0\0\x0d\x83\x81\x01\xe0\x88\xb0\x82\x0f\x00\xba\x82\x08\x70");
+        data.extend(b"\xae\x8b\x83\x81\x02\x86\x86A_OPUS");
+        let mut info = MediaProbe::default();
+        parse_ebml_elements(&data, &mut info, &mut 1_000_000, &mut 0.0, 0);
+        assert!(info.has_video && info.has_audio);
+        assert_eq!((info.width, info.height), (3840, 2160));
+        assert_eq!(info.audio_codec, "opus");
+    }
 
     fn fixture(name: &str) -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))

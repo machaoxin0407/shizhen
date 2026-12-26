@@ -9,7 +9,7 @@ import threading
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
-CLI = ROOT / "dist" / "拾帧-rust-v2.2.0" / "shizhen-cli.exe"
+CLI = ROOT / "dist" / "拾帧-rust-v2.2.1" / "shizhen-cli.exe"
 MIB = 1024 * 1024
 DATA = bytes(range(256)) * (6 * MIB // 256)
 

@@ -86,6 +86,18 @@ def main():
         assert json.loads(subprocess.check_output([cli, "doctor", "--json"], cwd=app))["ok"]
         print("PASS damaged cache rejected, offline installation, overwrite protection, doctor", flush=True)
         fixtures.FF = app / "engine/ffmpeg.exe"
+        # FFmpeg writes 8-byte sizes for padding and TrackEntry in these files.
+        for ext in ("mkv", "webm"):
+            sample = lab / ("4k." + ext)
+            subprocess.run([fixtures.FF, "-nostdin", "-v", "error",
+                            "-f", "lavfi", "-i", "color=size=3840x2160:rate=60:duration=0.1",
+                            "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-t", "0.1",
+                            "-c:v", "libvpx-vp9", "-speed", "8", "-deadline", "realtime",
+                            "-threads", "4", "-c:a", "libopus", sample], check=True, timeout=30)
+            info = json.loads(subprocess.check_output([cli, "probe", sample, "--json"], timeout=15))
+            assert info["hasVideo"] and info["hasAudio"] and info["audioCodec"] == "opus"
+            assert (info["width"], info["height"], info["pixels"]) == (3840, 2160, 2160)
+        print("PASS 4K60 VP9 + Opus in MKV and WebM", flush=True)
         fixtures.DATA = lab / "fixtures"
         fixtures.DATA.mkdir()
         try:

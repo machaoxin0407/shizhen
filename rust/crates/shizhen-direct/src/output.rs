@@ -144,6 +144,20 @@ fn remove_tree_no_symlinks(dir: &Path) {
     let _ = fs::remove_dir(dir);
 }
 
+/// Keep the most recent rejected video out of the downloader's clip.* namespace.
+/// Retry must not reuse an unverified output. A successful commit removes the work dir.
+pub fn keep_unverified_video(job: &Job, file: &Path) -> bool {
+    if !owns_work_dir(job) || !is_video(file) || validate_file(job, file, false).is_err() {
+        return false;
+    }
+    let pending = work_dir(job).join("unverified-video.part");
+    if is_symlink(&pending) || fs::rename(file, &pending).is_err() {
+        return false;
+    }
+    clean_work_dir(job, true);
+    true
+}
+
 pub fn clean_work_dir(job: &Job, restart: bool) {
     if !owns_work_dir(job) {
         return;
@@ -444,6 +458,28 @@ mod tests {
             companion_files: vec![],
             completed_at: None,
         }
+    }
+
+    #[test]
+    fn failed_verification_keeps_one_copy_outside_retry_inputs() {
+        let base = std::env::temp_dir().join(format!("sz-verify-{}", Uuid::new_v4()));
+        let mut job = sample_job(&base);
+        job.quality.kind = MediaKind::Video;
+        job.quality.selector = "best".into();
+        let wd = prepare_work_dir(&job).unwrap();
+        let clip = wd.join("clip.mkv");
+        let other = wd.join("other.mkv");
+        fs::write(&other, b"untouched").unwrap();
+        assert!(!keep_unverified_video(&job, &other));
+        for n in 1..=2 {
+            fs::write(&clip, [n]).unwrap();
+            assert!(keep_unverified_video(&job, &clip));
+            assert!(!clip.exists());
+            assert_eq!(fs::read(wd.join("unverified-video.part")).unwrap(), [n]);
+        }
+        assert!(other.is_file());
+        clean_work_dir(&job, false);
+        fs::remove_dir(base).unwrap();
     }
 
     #[test]

@@ -33,7 +33,7 @@ def run_json(cli: Path, args: list[str], env: dict[str, str], expect_code: int =
 
 
 def main():
-    pkg_dir = ROOT / "dist" / "\u62fe\u5e27-rust-v2.2.0"
+    pkg_dir = ROOT / "dist" / "\u62fe\u5e27-rust-v2.2.1"
     cli = pkg_dir / "shizhen-cli.exe"
     assert cli.is_file(), f"Missing packaged CLI: {cli}"
     assert (pkg_dir / "SKILL.md").is_file(), "Missing SKILL.md in release package"

@@ -66,7 +66,7 @@ Add to any MCP client config (Claude Desktop / Cursor / Cherry Studio / Antigrav
 {
   "mcpServers": {
     "shizhen": {
-      "command": "C:\\Path\\To\\拾帧-rust-v2.2.0\\shizhen-cli.exe",
+      "command": "C:\\Path\\To\\拾帧-rust-v2.2.1\\shizhen-cli.exe",
       "args": ["mcp"]
     }
   }
