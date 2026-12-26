@@ -1,0 +1,20 @@
+[
+  {
+    "name": "yt-dlp_win.zip",
+    "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp_win.zip",
+    "size": 23971608,
+    "sha256": "838224680e56894d2873fad6441c29a6f52641d96f7ecfd03dd3c799be53a9d7"
+  },
+  {
+    "name": "qjs.exe",
+    "url": "https://github.com/quickjs-ng/quickjs/releases/download/v0.19.0/qjs-windows-x86_64.exe",
+    "size": 1979896,
+    "sha256": "b1315b129faab4fd7fa466946289f33446917476e86cbb5ad523124318e6628c"
+  },
+  {
+    "name": "ffmpeg-9.1-essentials_build.zip",
+    "url": "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.1-essentials_build.zip",
+    "size": 119467219,
+    "sha256": "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd"
+  }
+]

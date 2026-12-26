@@ -1,0 +1,53 @@
+[package]
+name = "shizhen-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+build = "build.rs"
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]
+
+[[bin]]
+name = "shizhen"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2.8", features = [] }
+
+[dependencies]
+shizhen-model = { path = "../../crates/shizhen-model" }
+shizhen-probe = { path = "../../crates/shizhen-probe" }
+shizhen-direct = { path = "../../crates/shizhen-direct" }
+shizhen-hls = { path = "../../crates/shizhen-hls" }
+shizhen-platforms = { path = "../../crates/shizhen-platforms" }
+shizhen-bt = { path = "../../crates/shizhen-bt" }
+shizhen-sniffer = { path = "../../crates/shizhen-sniffer" }
+shizhen-engine = { path = "../../crates/shizhen-engine" }
+shizhen-view-logic = { path = "../../crates/shizhen-view-logic" }
+tauri = { version = "2.13", default-features = false, features = ["wry", "compression", "common-controls-v6", "dynamic-acl", "tray-icon"] }
+tauri-plugin-dialog = "2.9"
+tauri-plugin-opener = "2.7"
+tauri-plugin-single-instance = "2.5"
+tauri-plugin-notification = "2.8"
+async-trait = "0.1"
+base64 = "0.22"
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tokio-util = "0.7"
+url.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+
+[target.'cfg(target_os = "windows")'.dependencies]
+webview2-com = "0.39"
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+    "Win32_System_Com",
+    "Win32_System_Registry",
+    "Win32_UI_Controls",
+] }
+windows-core = "0.62"

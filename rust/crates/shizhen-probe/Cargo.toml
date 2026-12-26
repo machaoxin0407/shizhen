@@ -1,0 +1,12 @@
+[package]
+name = "shizhen-probe"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+shizhen-model = { path = "../shizhen-model" }
+symphonia.workspace = true
+image.workspace = true
+thiserror.workspace = true

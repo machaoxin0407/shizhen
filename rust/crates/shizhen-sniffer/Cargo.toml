@@ -1,0 +1,16 @@
+[package]
+name = "shizhen-sniffer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+shizhen-model = { path = "../shizhen-model" }
+shizhen-direct = { path = "../shizhen-direct" }
+shizhen-hls = { path = "../shizhen-hls" }
+async-trait = "0.1"
+reqwest.workspace = true
+serde.workspace = true
+url.workspace = true
+tokio.workspace = true

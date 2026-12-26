@@ -1,0 +1,22 @@
+拾帧 v2.0.0 · Windows x64 便携版
+
+完整解压到有写入权限的文件夹。保留本说明及 WebView2Loader.dll。
+请先关闭旧版。应用沿用 %LOCALAPPDATA%\Shizhen 下的本地历史和设置。
+双击「拾帧.exe」，在「新建下载」中选择「获取并校验」。
+命令行用户可在解压目录运行 .\shizhen-cli.exe setup-engines
+配置后用 .\shizhen-cli.exe doctor --json 检查。配置过程不需要管理员权限。
+如果缺少 WebView2 Runtime，请从 https://developer.microsoft.com/microsoft-edge/webview2/ 安装。
+
+首次配置从上游获取三个文件，合计约 139 MiB。SHA-256 和长度匹配后才展开。
+配置完成后 engine 文件夹随程序移动。已有 engine 不会被覆盖。
+离线配置时，按 engines.json 的网址、名称与哈希准备以下文件，放在与主程序同级的 engine-cache 文件夹，再点击「获取并校验」。
+  yt-dlp_win.zip
+  qjs.exe  （把上游的 qjs-windows-x86_64.exe 改成这个名字）
+  ffmpeg-9.1-essentials_build.zip
+缺少的文件会从上游获取。缓存校验失败时请移走有问题的文件并重试。
+
+本包不包含以上三个媒体工具。请勿直接转发配置后的文件夹。
+第三方组件和构建说明见 THIRD-PARTY.md。licenses 目录包含许可与清单。
+sources 中是 MPL-2.0 组件的完整原始源码包，扩展名 .crate，格式为 tar.gz。
+这些组件分别适用 MPL-2.0，全文见 licenses/MPL-2.0.txt。
+拾帧源码 https://github.com/machaoxin0407/shizhen/tree/v2.0.0

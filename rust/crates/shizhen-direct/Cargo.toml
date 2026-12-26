@@ -1,0 +1,22 @@
+[package]
+name = "shizhen-direct"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+shizhen-model = { path = "../shizhen-model" }
+tokio.workspace = true
+tokio-util.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+url.workspace = true
+regex.workspace = true
+percent-encoding.workspace = true
+futures-util.workspace = true
+chrono.workspace = true
+
+[dev-dependencies]
+uuid.workspace = true

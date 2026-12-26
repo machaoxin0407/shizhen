@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="system">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>拾帧</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Inline Lucide-style Crisp Vector Icon Sprite (zero external fonts) -->
+  <svg class="svg-defs" aria-hidden="true">
+    <defs>
+      <symbol id="ic-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></symbol>
+      <symbol id="ic-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></symbol>
+      <symbol id="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></symbol>
+      <symbol id="ic-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+      <symbol id="ic-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+      <symbol id="ic-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+      <symbol id="ic-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+      <symbol id="ic-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+      <symbol id="ic-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1h.5a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5h-9a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5H8a1 1 0 0 1 1 1z"/></symbol>
+      <symbol id="ic-layout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></symbol>
+      <symbol id="ic-panel-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M15 3v18"/></symbol>
+      <symbol id="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+      <symbol id="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
+      <symbol id="ic-win-min" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M3 8.5h10"/></symbol>
+      <symbol id="ic-win-max" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="3.5" y="3.5" width="9" height="9" rx="1"/></symbol>
+      <symbol id="ic-win-restore" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="3" y="5" width="8" height="8" rx="1"/><path d="M5 5V3.5a1 1 0 0 1 1-1h6.5a1 1 0 0 1 1 1V10a1 1 0 0 1-1 1H11"/></symbol>
+      <symbol id="ic-win-close" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+      <symbol id="ic-clipboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></symbol>
+      <symbol id="ic-magnet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15"/></symbol>
+      <symbol id="ic-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+      <symbol id="ic-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/></symbol>
+      <symbol id="ic-film" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/></symbol>
+      <symbol id="ic-music" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+      <symbol id="ic-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></symbol>
+      <symbol id="ic-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></symbol>
+      <symbol id="ic-scissors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></symbol>
+      <symbol id="ic-subtitles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 15h4M15 15h2M7 11h2M13 11h4"/></symbol>
+      <symbol id="ic-zap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
+      <symbol id="ic-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+      <symbol id="ic-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></symbol>
+      <symbol id="ic-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+      <symbol id="ic-activity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+      <symbol id="ic-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+    </defs>
+  </svg>
+
+  <!-- Full-window Frosted Drag & Drop Overlay -->
+  <div class="a-drop-overlay hidden" id="drop-overlay">
+    <div class="a-drop-box">
+      <svg class="ic xl"><use href="#ic-download"/></svg>
+      <h2>松开鼠标立即导入</h2>
+      <p>支持拖入 .torrent 种子文件、.txt 链接清单，或浏览器地址栏链接</p>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="a-toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Argus Native-Style Frameless Shell -->
+  <div class="a-app" id="app-root">
+
+    <!-- 1. 52px Frameless Integrated Titlebar -->
+    <header class="a-titlebar" id="titlebar">
+      <div class="a-brand">
+        <button class="a-nav-toggle" id="btn-nav-expand" title="展开 / 收起左侧栏" aria-label="展开或收起左侧栏">
+          <svg class="ic"><use href="#ic-menu"/></svg>
+        </button>
+        <img src="./logo.png" class="a-brand-logo" alt="拾帧" />
+        <span class="a-brand-name">拾帧</span>
+        <span class="a-brand-ver">v2.0</span>
+      </div>
+
+      <!-- Argus Centered Omni-Bar (Quick Paste URL or Search Tasks) -->
+      <div class="a-omni-wrap">
+        <svg class="ic xs a-omni-icon"><use href="#ic-search"/></svg>
+        <input type="text" id="omni-input" class="a-omni-input" placeholder="粘贴链接立即解析，或搜索任务…" />
+        <span class="a-omni-kbd">Ctrl+K</span>
+        <button class="a-omni-paste" id="btn-omni-paste" title="从剪贴板一键粘贴并解析" aria-label="一键粘贴并解析">
+          <svg class="ic xs"><use href="#ic-clipboard"/></svg>
+        </button>
+      </div>
+
+      <!-- Right Window Controls: Pin + Layout + Theme + Min/Max/Close -->
+      <div class="a-caption">
+        <button class="a-cap-tool" id="btn-pin" title="窗口置顶显示" aria-label="窗口置顶">
+          <svg class="ic xs"><use href="#ic-pin"/></svg>
+        </button>
+        <button class="a-cap-tool" id="btn-nav-layout" title="切换顶部导航 / 极简左侧栏" aria-label="切换导航位置">
+          <svg class="ic xs"><use href="#ic-layout"/></svg>
+        </button>
+        <button class="a-cap-tool" id="btn-quick-theme" title="切换深色 / 浅色外观" aria-label="切换主题">
+          <svg class="ic xs" id="quick-theme-icon"><use href="#ic-moon"/></svg>
+        </button>
+        <span class="a-cap-sep"></span>
+        <button class="a-win-btn" id="btn-win-min" title="最小化" aria-label="最小化">
+          <svg class="ic xs"><use href="#ic-win-min"/></svg>
+        </button>
+        <button class="a-win-btn" id="btn-win-max" title="最大化" aria-label="最大化">
+          <svg class="ic xs" id="win-max-icon"><use href="#ic-win-max"/></svg>
+        </button>
+        <button class="a-win-btn close" id="btn-win-close" title="关闭" aria-label="关闭">
+          <svg class="ic xs"><use href="#ic-win-close"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. Main Body Shell (Top Nav OR Left 48px Rail + Workspace) -->
+    <div class="a-shell">
+      <nav class="a-nav-pane" id="nav-pane" aria-label="主导航">
+        <div class="a-nav-list">
+          <button class="a-nav-item active" data-page="new" title="新建下载">
+            <svg class="ic"><use href="#ic-plus"/></svg>
+            <span class="a-nav-label">新建下载</span>
+          </button>
+          <button class="a-nav-item" data-page="queue" title="下载队列">
+            <svg class="ic"><use href="#ic-activity"/></svg>
+            <span class="a-nav-label">下载队列</span>
+            <span class="a-nav-count hidden" id="badge-queue">0</span>
+          </button>
+          <button class="a-nav-item" data-page="done" title="已完成">
+            <svg class="ic"><use href="#ic-check"/></svg>
+            <span class="a-nav-label">已完成</span>
+            <span class="a-nav-count hidden" id="badge-done">0</span>
+          </button>
+          <button class="a-nav-item" data-page="sniffer" title="网页识别">
+            <svg class="ic"><use href="#ic-shield"/></svg>
+            <span class="a-nav-label">网页识别</span>
+          </button>
+          <div class="a-nav-spacer"></div>
+          <button class="a-nav-item" data-page="settings" title="设置">
+            <svg class="ic"><use href="#ic-settings"/></svg>
+            <span class="a-nav-label">设置</span>
+          </button>
+          <button class="a-nav-item" data-page="help" title="帮助">
+            <svg class="ic"><use href="#ic-help"/></svg>
+            <span class="a-nav-label">帮助</span>
+          </button>
+        </div>
+
+        <!-- Compact Right-Edge Toolbar (Argus style) -->
+        <div class="a-nav-tools">
+          <button class="a-tool-btn" id="btn-import-torrent" title="导入本地 .torrent 种子">
+            <svg class="ic xs"><use href="#ic-magnet"/></svg>
+            <span>导入种子</span>
+          </button>
+          <button class="a-tool-btn" id="btn-sites" title="查看支持的 1600+ 站点">
+            <svg class="ic xs"><use href="#ic-globe"/></svg>
+            <span>支持站点</span>
+          </button>
+          <button class="a-tool-btn icon-only active" id="btn-toggle-inspector" title="显示 / 收起右侧详情面板 (Ctrl+B)" aria-label="切换右侧详情面板">
+            <svg class="ic xs"><use href="#ic-panel-right"/></svg>
+          </button>
+        </div>
+
+        <div class="a-nav-splitter" id="nav-splitter"></div>
+      </nav>
+
+      <!-- 3. Master-Detail Workspace -->
+      <div class="a-workspace">
+        <main class="a-stage" id="main-stage">
+          <!-- Opt-in Clipboard Banner -->
+          <div class="a-banner hidden" id="clipboard-banner">
+            <span id="clipboard-banner-text">检测到剪贴板中的新链接</span>
+            <div class="a-inline">
+              <button class="a-btn primary xs" id="btn-clipboard-parse">立即解析</button>
+              <button class="a-btn subtle xs" id="btn-clipboard-dismiss">忽略</button>
+            </div>
+          </div>
+
+          <!-- Cancelable Post-Action Countdown Banner -->
+          <div class="a-banner warn hidden" id="post-action-banner">
+            <span id="post-action-text">所有任务已完成，即将执行关机…</span>
+            <button class="a-btn danger-solid xs" id="btn-cancel-post-action">取消动作</button>
+          </div>
+
+          <!-- ==================== Page 1: New Download ==================== -->
+          <section class="a-page active" id="page-new">
+            <div class="a-page-head">
+              <div>
+                <h1>新建下载</h1>
+                <p class="a-subtitle">粘贴视频、音频、图文分享口令、直链大文件或磁力链接</p>
+              </div>
+              <div class="a-head-actions">
+                <button class="a-btn sm" id="btn-paste-clipboard">
+                  <svg class="ic xs"><use href="#ic-clipboard"/></svg>粘贴并解析
+                </button>
+              </div>
+            </div>
+
+            <div class="a-card a-set-row hidden" id="setup-card">
+              <div class="a-set-info">
+                <div class="a-set-title">首次使用 · 配置媒体引擎</div>
+                <div class="a-set-desc" id="setup-info" role="status">点击后从 GitHub 和 gyan.dev 下载 yt-dlp、QuickJS-NG、FFmpeg（约 139 MiB），校验后保存在程序旁。支持 engine-cache 离线配置。</div>
+              </div>
+              <button class="a-btn primary sm" id="setup-engines">获取并校验</button>
+            </div>
+            <div class="a-card">
+              <div class="a-capture-box">
+                <textarea id="url-input" rows="3" placeholder="在此粘贴链接或整段分享口令（支持多条批量粘贴，或直接拖入 .torrent / .txt）…"></textarea>
+                <div class="a-capture-foot">
+                  <div class="a-chips" id="detected-chips">
+                    <span class="a-hint">Ctrl+Enter 立即解析 · 支持批量链接与本地拖拽</span>
+                  </div>
+                  <div class="a-capture-btns">
+                    <button class="a-btn subtle sm" id="btn-clear-input">清空</button>
+                    <button class="a-btn primary sm" id="btn-parse">解析链接</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Parse Status / Actionable Error -->
+            <div class="a-card a-status-card hidden" id="parse-status"></div>
+
+            <!-- Multi-link Batch List -->
+            <div class="a-card hidden" id="batch-list"></div>
+
+            <!-- Parsed Media Card -->
+            <div class="a-card hidden" id="probe-card">
+              <div class="a-probe-head">
+                <div class="a-cover-box" id="probe-cover-box">
+                  <img id="probe-thumb" class="hidden" referrerpolicy="no-referrer" alt="封面" />
+                  <svg class="ic xl" id="probe-thumb-fallback"><use href="#ic-film"/></svg>
+                </div>
+                <div class="a-probe-info">
+                  <div class="a-probe-badges" id="probe-badges"></div>
+                  <div class="a-probe-title" id="probe-title"></div>
+                  <div class="a-probe-meta tabular" id="probe-meta"></div>
+                </div>
+              </div>
+
+              <div id="quality-groups"></div>
+
+              <div class="a-probe-foot">
+                <div class="a-probe-extras">
+                  <button class="a-btn sm" id="btn-focus-clip" title="在右侧面板调整片段截取">
+                    <svg class="ic xs"><use href="#ic-scissors"/></svg>
+                    <span id="btn-clip-label">片段截取</span>
+                  </button>
+                  <button class="a-btn sm" id="btn-focus-companions" title="在右侧面板配置字幕、封面与弹幕">
+                    <svg class="ic xs"><use href="#ic-subtitles"/></svg>
+                    <span id="btn-comp-label">字幕 / 封面 / 弹幕</span>
+                  </button>
+                  <button class="a-btn subtle sm" id="btn-temp-dir" title="临时更改本次保存位置">
+                    <svg class="ic xs"><use href="#ic-folder"/></svg>
+                    <span id="probe-save-dir">默认目录</span>
+                  </button>
+                </div>
+                <button class="a-btn primary" id="btn-enqueue">
+                  <svg class="ic xs"><use href="#ic-download"/></svg>开始下载
+                </button>
+              </div>
+            </div>
+
+            <!-- Idle Quick Hub (clean, subtle Argus neutral tiles) -->
+            <div id="quick-hub">
+              <div class="a-dir-bar">
+                <div class="a-dir-left">
+                  <svg class="ic xs"><use href="#ic-folder"/></svg>
+                  <span>默认保存到</span>
+                  <span class="a-dir-path" id="home-save-path">加载中…</span>
+                </div>
+                <button class="a-btn subtle sm" id="btn-home-pick-dir">更改位置</button>
+              </div>
+
+              <div class="a-quick-grid">
+                <button class="a-tile" id="tile-paste">
+                  <div class="a-tile-ic"><svg class="ic"><use href="#ic-clipboard"/></svg></div>
+                  <div>
+                    <div class="a-tile-title">整段分享口令直粘</div>
+                    <div class="a-tile-desc">抖音、小红书、B 站、快手、微博、小宇宙整段文案直接粘贴，自动去重提取。</div>
+                  </div>
+                </button>
+                <button class="a-tile" id="tile-sniffer">
+                  <div class="a-tile-ic"><svg class="ic"><use href="#ic-shield"/></svg></div>
+                  <div>
+                    <div class="a-tile-title">隐私网页视频识别</div>
+                    <div class="a-tile-desc">需要登录或动态加载的页面？独立无痕窗边播边抓，绝不读取本机浏览器账号。</div>
+                  </div>
+                </button>
+                <button class="a-tile" id="tile-torrent">
+                  <div class="a-tile-ic"><svg class="ic"><use href="#ic-magnet"/></svg></div>
+                  <div>
+                    <div class="a-tile-title">磁力与 .torrent 选集</div>
+                    <div class="a-tile-desc">支持按需勾选种子内的单个视频或字幕文件，支持稀缺优先与断点续传。</div>
+                  </div>
+                </button>
+                <button class="a-tile" id="tile-sites">
+                  <div class="a-tile-ic"><svg class="ic"><use href="#ic-music"/></svg></div>
+                  <div>
+                    <div class="a-tile-title">纯音频提取与原图相册</div>
+                    <div class="a-tile-desc">任意视频一键提取原声 / MP3 / 无损 FLAC；图文相册默认保留原始画质与实况。</div>
+                  </div>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== Page 2: Queue (Argus Vitals + Dense List) ==================== -->
+          <section class="a-page" id="page-queue">
+            <div class="a-page-head">
+              <div>
+                <h1>下载队列</h1>
+                <p class="a-subtitle">实时吞吐波形与并发任务控制（点击任务可在右侧检查器查看详情）</p>
+              </div>
+              <div class="a-head-actions">
+                <input type="search" id="queue-search" class="a-input search" placeholder="筛选队列任务…" />
+                <button class="a-btn sm hidden" id="btn-retry-failed">重试失败</button>
+                <button class="a-btn sm" id="btn-pause-all">全部暂停</button>
+                <button class="a-btn sm" id="btn-resume-all">全部继续</button>
+              </div>
+            </div>
+
+            <!-- Argus-Style Live Vitals + High-Refresh Canvas Waveform -->
+            <div class="a-vitals" id="queue-vitals">
+              <div class="a-vitals-metrics">
+                <div>
+                  <div class="a-metric-label">实时总吞吐</div>
+                  <div class="a-metric-big">
+                    <span id="vital-speed-val">0</span><span class="a-metric-unit" id="vital-speed-unit">KB/s</span>
+                  </div>
+                </div>
+                <div class="a-metric-sub">
+                  <div>峰值<strong id="vital-peak">0 KB/s</strong></div>
+                  <div>限速<strong id="vital-limit">不限速</strong></div>
+                  <div>进行中<strong id="vital-running">0</strong></div>
+                  <div>等待 / 暂停<strong id="vital-waiting">0 / 0</strong></div>
+                </div>
+              </div>
+              <div class="a-chart-frame">
+                <canvas id="speed-canvas"></canvas>
+                <span class="a-chart-corner tl">下载速率</span>
+                <span class="a-chart-corner tr" id="chart-ceil-lbl">128 KB/s</span>
+                <span class="a-chart-corner bl">60 秒</span>
+                <span class="a-chart-corner br">实时</span>
+              </div>
+            </div>
+
+            <div class="a-list" id="queue-list"></div>
+          </section>
+
+          <!-- ==================== Page 3: Completed ==================== -->
+          <section class="a-page" id="page-done">
+            <div class="a-page-head">
+              <div>
+                <h1>已完成</h1>
+                <p class="a-subtitle">已保存到本地的媒体与文件记录</p>
+              </div>
+              <div class="a-head-actions">
+                <input type="search" id="done-search" class="a-input search" placeholder="搜索已完成 (Ctrl+F)" />
+                <button class="a-btn sm" id="btn-clear-done">清空记录</button>
+              </div>
+            </div>
+
+            <div class="a-filter-bar hidden" id="done-filters"></div>
+            <div class="a-list" id="done-list"></div>
+          </section>
+
+          <!-- ==================== Page 4: Privacy Web Sniffer ==================== -->
+          <section class="a-page" id="page-sniffer">
+            <div class="a-page-head">
+              <div>
+                <h1>网页识别</h1>
+                <p class="a-subtitle" id="sniffer-page-url">独立无痕窗口边播边抓，会话凭证仅驻留内存并在关闭后立即销毁</p>
+              </div>
+              <div class="a-head-actions">
+                <button class="a-btn sm" id="btn-sniffer-back" title="隐私窗口返回上一页">后退</button>
+                <button class="a-btn sm" id="btn-sniffer-reload" title="刷新当前隐私窗口">刷新</button>
+                <button class="a-btn sm" id="btn-sniffer-focus" title="将隐私识别窗口唤回前台">显示窗口</button>
+                <button class="a-btn sm" id="btn-sniffer-mute">已静音</button>
+                <button class="a-btn subtle sm" id="btn-sniffer-close">关闭窗口</button>
+              </div>
+            </div>
+
+            <div class="a-card">
+              <div class="a-snif-bar">
+                <input type="text" id="sniffer-url-input" class="a-input" placeholder="输入需登录或动态加载的网页完整地址（https://…）" />
+                <button class="a-btn primary sm" id="btn-sniffer-go">打开隐私窗口</button>
+                <label class="a-check-inline">
+                  <input type="checkbox" id="chk-sniffer-secondary" />
+                  <span>显示次要源</span>
+                </label>
+              </div>
+              <div class="a-hint" id="sniffer-page-title">打开网页后点击播放视频，捕获到的高清视频源与加密流将自动列出在下方</div>
+            </div>
+
+            <div class="a-rebind-banner hidden" id="sniffer-rebind-banner">
+              <span id="sniffer-rebind-text"></span>
+              <button class="a-btn subtle xs" id="btn-sniffer-cancel-rebind">取消重连</button>
+            </div>
+
+            <div class="a-list" id="sniffer-list"></div>
+          </section>
+
+          <!-- ==================== Page 5: Argus Two-Column Settings ==================== -->
+          <section class="a-page" id="page-settings">
+            <div class="a-page-head">
+              <div>
+                <h1>设置</h1>
+                <p class="a-subtitle">开关与下拉选项立即生效，输入框修改后点击「应用」保存</p>
+              </div>
+            </div>
+
+            <div class="a-settings-split">
+              <div class="a-set-rail" id="set-rail">
+                <button class="a-set-nav active" data-set-tab="general">
+                  <svg class="ic xs"><use href="#ic-sliders"/></svg>常规与外观
+                </button>
+                <button class="a-set-nav" data-set-tab="network">
+                  <svg class="ic xs"><use href="#ic-zap"/></svg>下载与网络
+                </button>
+                <button class="a-set-nav" data-set-tab="background">
+                  <svg class="ic xs"><use href="#ic-bell"/></svg>后台与提醒
+                </button>
+                <button class="a-set-nav" data-set-tab="engine">
+                  <svg class="ic xs"><use href="#ic-settings"/></svg>高级与引擎
+                </button>
+              </div>
+
+              <div>
+                <!-- Group 1: General & Appearance -->
+                <div class="a-set-group active" data-set-group="general">
+                  <div class="a-set-heading">常规与外观</div>
+
+                  <div class="a-set-row">
+                    <div class="a-set-info">
+                      <div class="a-set-title">外观主题</div>
+                      <div class="a-set-desc">选择浅色、深色，或自动跟随 Windows 系统外观</div>
+                    </div>
+                    <div class="a-set-ctrl">
+                      <div class="a-seg" id="theme-segmented">
+                        <button class="a-seg-btn" data-theme-val="system">跟随系统</button>
+                        <button class="a-seg-btn" data-theme-val="light">浅色</button>
+                        <button class="a-seg-btn" data-theme-val="dark">深色</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="a-set-row">
+                    <div class="a-set-info">
+                      <div class="a-set-title">导航栏布局</div>
+                      <div class="a-set-desc">Argus 风格顶部极简标签栏，或可拖拽展开的 48px 左侧图标栏</div>
+                    </div>
+                    <div class="a-set-ctrl">
+                      <div class="a-seg" id="nav-segmented">
+                        <button class="a-seg-btn" data-nav-val="top">顶部导航</button>
+                        <button class="a-seg-btn" data-nav-val="left">左侧栏</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="a-set-row">
+                    <div class="a-set-info">
+                      <div class="a-set-title">跟随 Windows 系统强调色</div>
+                      <div class="a-set-desc">自动读取系统个性化主题色作为按钮、滑块与指示条强调色</div>
+                    </div>
+                    <div class="a-set-ctrl">
+                      <label class="a-switch" aria-label="跟随 Windows 系统强调色">
+                        <input type="checkbox" id="set-sys-accent" checked />
+                        <span class="a-switch-track"><span class="a-switch-thumb"></span></span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="a-set-row">
+                    <div class="a-set-info">
+                      <div class="a-set-title">默认保存目录</div>
+                      <div class="a-set-desc">新下载的视频、音频、图文与文件将保存到此位置</div>
+                    </div>
+                    <div class="a-set-ctrl a-inline">
+                      <input type="text" id="set-dir" class="a-input lg" readonly />
+                      <button class="a-btn sm" id="btn-pick-dir">浏览…</button>
+                      <button class="a-btn subtle sm" id="btn-open-dir">打开</button>
+                    </div>
+                  </div>
+
+                  <div class="a-set-row">
+                    <div class="a-set-info">
+                      <div class="a-set-title">文件命名规则</div>
+                      <div class="a-set-desc">支持 <code>{title}</code> <code>{author}</code> <code>{site}</code> <code>{quality}</code> <code>{date}</code>，用 <code>/</code> 自动建子文件夹</div>
+                      <div class="a-tpl-preview" id="tpl-preview">预览：海岸线旅行日记.mp4</div>
+                    </div>
+                    <div class="a-set-ctrl col">
+                      <select id="set-tpl-preset" class="a-select sm">
+                        <option value="">预设：仅使用标题（默认）</option>
+                        <option value="{site}/{title}">预设：按平台分目录</option>
+                        <option value="{author} - {title} [{quality}]">预设：作者 + 清晰度</option>
+                        <option value="{date}/{site} - {title}">预设：按日期归档</option>
+                        <option value="__custom__" hidden>当前：自定义模板</option>
+                      </select>
+                      <div class="a-inline">
+                        <input type="text" id="set-template" class="a-input md" placeholder="留空按原标题保存" />
+                        <button class="a-btn sm" id="btn-save-template">应用</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="a-set-row">
+                    <div class="a-set-info">
+                      <div class="a-set-title">图文相册自动转 JPG</div>
+                      <div class="a-set-desc">默认关闭以保留原图画质（WebP/JPG/PNG），开启后自动将 WebP 转为通用 JPG</div>
+                    </div>
+                    <div class="a-set-ctrl">
+                      <label class="a-switch" aria-label="图文相册自动转 JPG">
+                        <input type="checkbox" id="set-webp-jpg" />
+                        <span class="a-switch-track"><span class="a-switch-thumb"></span></span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Group 2: Download & Network -->
+                <div class="a-set-group" data-set-group="network">
+                  <div class="a-set-heading">下载与网络</div>
+
+                  <div class="a-set-row">
+                    <div class="a-set-info">
+                      <div class="a-set-title">默认画质 / 音频偏好</div>
+                      <div class="a-set-desc">解析完成后自动预选最接近的清晰度或纯音频档位</div>
+                    </div>
+                    <div class="a-set-ctrl">
+                      <select id="set-preferred" class="a-select sm">
+                        <option value="0">最高可用画质</option>
+                        <option value="2160">4K (2160p)</option>
+                        <option value="1080">1080p 全高清</option>
+                        <option value="720">720p 高清</option>
+                        <option value="480">480p 标清</option>
+                        <option value="-1">纯音频 · 原始音轨</option>
+                        <option value="-2">纯音频 · MP3</option>
+                        <option value="-3">纯音频 · FLAC 无损</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="a-set-row">
+                    <div class="a-set-info">
+                      <div class="a-set-title">同时下载任务数</div>
+                      <div class="a-set-desc">队列中并发运行的任务上限（推荐 2 个）</div>
+                    </div>
+                    <div class="a-set-ctrl">
+                      <select id="set-concurrency" class="a-select sm">
+                        <option value="1">1 个</option>
+                        <option value="2">2 个（推荐）</option>
+                        <option value="3">3 个</option>
+                        <option value="4">4 个</option>
+                        <option value="5">5 个</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="a-set-row">
+                    <div class="a-set-info">
+                      <div class="a-set-title">直链多线程加速数</div>
+                      <div class="a-set-desc">下载大文件直链时的动态分片并发连接数</div>
+                    </div>
+                    <div class="a-set-ctrl">
+                      <select id="set-threads" class="a-select sm">
+                        <option value="1">1 线程</option>
+                        <option value="2">2 线程</option>
+                        <option value="4">4 线程（推荐）</option>
+                        <option value="6">6 线程</option>
+                        <option value="8">8 线程</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="a-set-row">
+                    <div class="a-set-info">
+                      <div class="a-set-title">全局下载限速</div>
+                      <div class="a-set-desc">直链 / 磁力 / 网页流实时生效；B 站 / YouTube 等视频任务按并发自动均分（新启动或暂停后继续生效）</div>
+                    </div>
+                    <div class="a-set-ctrl">
+                      <select id="set-speed-limit" class="a-select sm">
+                        <option value="0">不限速</option>
+                        <option value="512">512 KB/s</option>
+                        <option value="1024">1 MB/s</option>
+                        <option value="2048">2 MB/s</option>
+                        <option value="5120">5 MB/s</option>
+                        <option value="10240">10 MB/s</option>
+                        <option value="20480">20 MB/s</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="a-set-row">
+                    <div class="a-set-info">
+                      <div class="a-set-title">网络代理（可选）</div>
+                      <div class="a-set-desc">留空跟随系统代理；支持 HTTP 或 SOCKS5，覆盖视频引擎、直链、网页识别窗及 BT 节点连接（UDP/DHT 发现走直连）</div>
+                    </div>
+                    <div class="a-set-ctrl a-inline">
+                      <input type="text" id="set-proxy" class="a-input md" placeholder="留空跟随系统代理" />
+                      <button class="a-btn sm" id="btn-save-proxy">应用</button>
+                      <button class="a-btn subtle sm" id="btn-clear-proxy">清除</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Group 3: Background & Notifications -->
+                <div class="a-set-group" data-set-group="background">
+                  <div class="a-set-heading">后台与提醒</div>
+
+                  <div class="a-set-row">
+                    <div class="a-set-info">
+                      <div class="a-set-title">剪贴板新链接提醒</div>
+                      <div class="a-set-desc">开启后复制视频或磁力链接时在顶部弹出快捷提示，不会自动开始下载</div>
+                    </div>
+                    <div class="a-set-ctrl">
+                      <label class="a-switch" aria-label="剪贴板新链接提醒">
+                        <input type="checkbox" id="set-clipboard-watch" />
+                        <span class="a-switch-track"><span class="a-switch-thumb"></span></span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="a-set-row">
+                    <div class="a-set-info">
+                      <div class="a-set-title">关闭窗口时最小化到系统托盘</div>
+                      <div class="a-set-desc">保持任务在后台静默下载，可在右下角托盘图标还原或彻底退出</div>
+                    </div>
+                    <div class="a-set-ctrl">
+                      <label class="a-switch" aria-label="关闭窗口时最小化到系统托盘">
+                        <input type="checkbox" id="set-close-tray" checked />
+                        <span class="a-switch-track"><span class="a-switch-thumb"></span></span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="a-set-row">
+                    <div class="a-set-info">
+                      <div class="a-set-title">下载完成发送系统通知</div>
+                      <div class="a-set-desc">单个任务保存完成后通过系统消息弹窗提醒</div>
+                    </div>
+                    <div class="a-set-ctrl">
+                      <label class="a-switch" aria-label="下载完成发送系统通知">
+                        <input type="checkbox" id="set-notify-done" checked />
+                        <span class="a-switch-track"><span class="a-switch-thumb"></span></span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="a-set-row">
+                    <div class="a-set-info">
+                      <div class="a-set-title">全部任务完成后自动动作</div>
+                      <div class="a-set-desc">休眠与关机为单次生效：全部成功完成后自动还原主窗并弹出 15 秒可取消倒计时，触发或重启后自动复位</div>
+                    </div>
+                    <div class="a-set-ctrl">
+                      <select id="set-post-action" class="a-select sm">
+                        <option value="none">无动作</option>
+                        <option value="open_dir">自动打开保存文件夹</option>
+                        <option value="sleep">15 秒后休眠电脑</option>
+                        <option value="shutdown">15 秒后自动关机</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Group 4: Advanced & Engine -->
+                <div class="a-set-group" data-set-group="engine">
+                  <div class="a-set-heading">高级与引擎维护</div>
+
+                  <div class="a-ck-card">
+                    <div class="a-ck-head">
+                      <div class="a-set-info">
+                        <div class="a-set-title" style="display:flex;align-items:center;gap:7px">
+                          <span>网站登录凭证（cookies.txt）</span>
+                          <span class="a-pill" id="cookie-count-pill">未启用</span>
+                        </div>
+                        <div class="a-set-desc">支持按站点分别导入 Netscape 格式 cookies.txt，自动识别包含的域名；运行时仅合并已启用的条目到临时会话，绝不读取本机浏览器数据。</div>
+                      </div>
+                      <div class="a-set-ctrl a-inline">
+                        <button class="a-btn subtle sm" id="btn-refresh-cookies" title="重新扫描所有已添加的 cookies.txt 状态">刷新</button>
+                        <button class="a-btn primary sm" id="btn-add-cookie">添加 Cookies</button>
+                      </div>
+                    </div>
+                    <div class="a-ck-warn hidden" id="cookie-conflict-banner"></div>
+                    <div class="a-ck-list" id="cookie-profiles-list"></div>
+                  </div>
+
+                  <div class="a-set-row">
+                    <div class="a-set-info">
+                      <div class="a-set-title">解析引擎版本与诊断</div>
+                      <div class="a-set-desc" id="settings-engine-info">正在检测引擎信息…</div>
+                    </div>
+                    <div class="a-set-ctrl a-inline">
+                      <button class="a-btn sm" id="btn-check-update">检查更新</button>
+                      <button class="a-btn subtle sm" id="btn-export-diag">诊断报告</button>
+                      <button class="a-btn subtle sm" id="btn-open-data-dir">数据目录</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== Page 6: Help ==================== -->
+          <section class="a-page" id="page-help">
+            <div class="a-page-head">
+              <div>
+                <h1>使用帮助</h1>
+                <p class="a-subtitle">3 步快速上手与日常下载常见问题解答</p>
+              </div>
+            </div>
+
+            <div class="a-steps">
+              <div class="a-step">
+                <div class="a-step-num">1</div>
+                <div><strong>粘贴链接或拖入种子</strong><span>支持整段分享口令、多条网址、磁力链接或本地 .torrent 文件</span></div>
+              </div>
+              <div class="a-step">
+                <div class="a-step-num">2</div>
+                <div><strong>挑选画质与右侧微调</strong><span>在主区选 4K/1080p/MP3/FLAC，右侧面板即可调节片段截取、字幕与封面</span></div>
+              </div>
+              <div class="a-step">
+                <div class="a-step-num">3</div>
+                <div><strong>后台高速静默下载</strong><span>实时曲线监控吞吐，支持断点续传、托盘常驻与完成系统通知</span></div>
+              </div>
+            </div>
+
+            <div class="a-help-grid">
+              <div class="a-help-card">
+                <div class="a-tile-ic"><svg class="ic"><use href="#ic-clipboard"/></svg></div>
+                <div>
+                  <h3>抖音 / 小红书分享口令怎么用？</h3>
+                  <p>点「复制链接」后，将整段带中文的分享文案直接粘贴到顶部搜索栏或输入框，拾帧会自动提取真实地址。</p>
+                </div>
+              </div>
+              <div class="a-help-card">
+                <div class="a-tile-ic"><svg class="ic"><use href="#ic-shield"/></svg></div>
+                <div>
+                  <h3>遇到需要登录或解析失败的网站？</h3>
+                  <p>切换到「网页识别」，在独立无痕窗里打开原网页并开始播放，系统会自动捕获高清点播源（不读取其他浏览器账号）。</p>
+                </div>
+              </div>
+              <div class="a-help-card">
+                <div class="a-tile-ic"><svg class="ic"><use href="#ic-music"/></svg></div>
+                <div>
+                  <h3>只想提取 MP3 或无损 FLAC？</h3>
+                  <p>解析任意视频后，在「仅提取音频」分组里选择原声、MP3 或 FLAC；小宇宙、喜马拉雅播客也会直接提取高品质原音。</p>
+                </div>
+              </div>
+              <div class="a-help-card">
+                <div class="a-tile-ic"><svg class="ic"><use href="#ic-subtitles"/></svg></div>
+                <div>
+                  <h3>字幕与 B 站弹幕怎么播放？</h3>
+                  <p>外挂字幕（SRT）和 B 站弹幕（ASS）会自动保存在视频同目录，用 PotPlayer、VLC、IINA 打开视频即自动加载。</p>
+                </div>
+              </div>
+              <div class="a-help-card">
+                <div class="a-tile-ic"><svg class="ic"><use href="#ic-magnet"/></svg></div>
+                <div>
+                  <h3>磁力与种子怎么只下其中几集？</h3>
+                  <p>粘贴磁力链接或直接拖入 .torrent 文件，列表加载后可点击「仅视频」或手动勾选，未勾选文件不占硬盘空间。</p>
+                </div>
+              </div>
+              <div class="a-help-card">
+                <div class="a-tile-ic"><svg class="ic"><use href="#ic-zap"/></svg></div>
+                <div>
+                  <h3>常用快捷键</h3>
+                  <p><code>Ctrl+K</code> 顶部快速粘贴/搜索 · <code>Ctrl+Enter</code> 解析 · <code>Ctrl+B</code> 收起/展开右侧面板 · <code>Ctrl+F</code> 搜索已完成。</p>
+                </div>
+              </div>
+            </div>
+
+            <details class="a-details">
+              <summary>关于拾帧架构与隐私保护说明</summary>
+              <p>拾帧 v2.0 采用 Rust 轻量引擎与 Argus 风格分层架构（纯 Rust 展示逻辑层 + Win11 原生 Mica 融合窗口）。隐私识别窗口全程在独立无痕会话中运行，会话凭证仅驻留内存并在任务结束或关闭后立即销毁，绝不写入本地配置。</p>
+            </details>
+          </section>
+        </main>
+
+        <!-- Resizable Splitter + Right Collapsible Argus Inspector -->
+        <div class="a-insp-splitter" id="insp-splitter"></div>
+        <aside class="a-inspector" id="inspector-pane" aria-label="详情检查器"></aside>
+      </div>
+    </div>
+
+    <!-- 4. 28px Argus Global Precision Status Bar -->
+    <footer class="a-status">
+      <div class="a-status-left tabular">
+        <span class="a-status-item">v2.0.0</span>
+        <span class="a-status-item clickable" id="status-engine-btn" title="查看引擎与更新">
+          <span class="a-dot" id="engine-dot"></span>
+          <span id="engine-status-text">检测引擎…</span>
+        </span>
+        <span class="a-status-item" id="status-counts">队列 0 · 已完成 0</span>
+      </div>
+      <div class="a-status-right tabular">
+        <span class="a-status-item" id="status-speed">0 KB/s</span>
+        <span class="a-status-item clickable" id="status-limit" title="修改全局限速">不限速</span>
+        <button class="a-status-pill" id="status-privacy-btn" title="打开独立无痕网页视频识别">
+          <svg class="ic xs"><use href="#ic-shield"/></svg>隐私无痕引擎
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Compact Modals (only for large multi-select lists: Sites / Playlist / Magnet / Gallery / Diagnostics) -->
+  <div class="a-modal-backdrop hidden" id="modal-backdrop">
+    <!-- 1. Supported Sites -->
+    <div class="a-modal hidden" id="modal-sites">
+      <div class="a-modal-head">
+        <h3>支持站点一览</h3>
+        <button class="a-icon-btn" data-close-modal aria-label="关闭"><svg class="ic"><use href="#ic-x"/></svg></button>
+      </div>
+      <div class="a-modal-body">
+        <div class="a-chips" style="margin-bottom:10px">
+          <span class="a-pill accent">抖音</span><span class="a-pill accent">小红书</span><span class="a-pill accent">快手</span>
+          <span class="a-pill accent">微信公众号</span><span class="a-pill accent">微博</span><span class="a-pill accent">小宇宙</span>
+          <span class="a-pill accent">喜马拉雅</span><span class="a-pill accent">Bilibili</span><span class="a-pill accent">YouTube</span>
+          <span class="a-pill">直链大文件</span><span class="a-pill">磁力 / 种子</span>
+        </div>
+        <input type="search" id="sites-search" class="a-input full" placeholder="搜索 1600+ 全球网站支持列表…" />
+        <div class="a-sites-grid" id="sites-grid">正在加载站点索引…</div>
+      </div>
+    </div>
+
+    <!-- 2. Playlist / Collection -->
+    <div class="a-modal hidden" id="modal-playlist">
+      <div class="a-modal-head">
+        <h3 id="pl-title">选择合集分集</h3>
+        <button class="a-icon-btn" data-close-modal aria-label="关闭"><svg class="ic"><use href="#ic-x"/></svg></button>
+      </div>
+      <div class="a-modal-body">
+        <div class="a-modal-toolbar">
+          <button class="a-btn subtle sm" id="pl-select-all">全选</button>
+          <button class="a-btn subtle sm" id="pl-select-none">全不选</button>
+          <select id="pl-quality" class="a-select sm" title="合集下载画质偏好">
+            <option value="default">画质：跟随默认偏好</option>
+            <option value="0">最高可用画质</option>
+            <option value="2160">4K (2160p)</option>
+            <option value="1080">1080p 全高清</option>
+            <option value="720">720p 高清</option>
+            <option value="480">480p 标清</option>
+            <option value="-1">纯音频 · 原始音轨</option>
+            <option value="-2">纯音频 · MP3</option>
+            <option value="-3">纯音频 · FLAC</option>
+          </select>
+          <span class="muted small" id="pl-count"></span>
+        </div>
+        <div class="a-checklist" id="pl-list"></div>
+        <div class="a-pl-more hidden" id="pl-more-wrap">
+          <button class="a-btn subtle sm" id="pl-load-more">加载更多分集</button>
+        </div>
+      </div>
+      <div class="a-modal-foot">
+        <button class="a-btn subtle sm a-modal-dir-btn" id="pl-pick-dir" title="临时更改本次合集保存目录">保存到：<span id="pl-dir-label">默认目录</span></button>
+        <button class="a-btn sm" data-close-modal>取消</button>
+        <button class="a-btn primary sm" id="pl-confirm">批量加入队列</button>
+      </div>
+    </div>
+
+    <!-- 3. Magnet / Torrent File Selection -->
+    <div class="a-modal hidden" id="modal-magnet">
+      <div class="a-modal-head">
+        <div>
+          <h3 id="mag-title">选择磁力 / 种子文件</h3>
+          <div class="muted small" id="mag-meta"></div>
+        </div>
+        <button class="a-icon-btn" data-close-modal aria-label="关闭"><svg class="ic"><use href="#ic-x"/></svg></button>
+      </div>
+      <div class="a-modal-body">
+        <input type="search" id="mag-search" class="a-input full" placeholder="搜索文件名（如 .mkv / 01 / 字幕）…" style="margin-bottom:8px" />
+        <div class="a-modal-toolbar">
+          <button class="a-btn subtle sm" id="mag-select-all">全选</button>
+          <button class="a-btn subtle sm" id="mag-select-video-sub">视频 + 字幕</button>
+          <button class="a-btn subtle sm" id="mag-select-videos">仅视频</button>
+          <button class="a-btn subtle sm" id="mag-select-none">清空</button>
+          <span class="muted small tabular" id="mag-summary"></span>
+        </div>
+        <div class="a-checklist" id="mag-list"></div>
+      </div>
+      <div class="a-modal-foot">
+        <button class="a-btn subtle sm a-modal-dir-btn" id="mag-pick-dir" title="临时更改本次保存目录">保存到：<span id="mag-dir-label">默认目录</span></button>
+        <button class="a-btn sm" data-close-modal>取消</button>
+        <button class="a-btn primary sm" id="mag-confirm">开始下载所选文件</button>
+      </div>
+    </div>
+
+    <!-- 4. Gallery / Album Picker -->
+    <div class="a-modal hidden" id="modal-gallery">
+      <div class="a-modal-head">
+        <div>
+          <h3 id="gal-title">选择图文 / 相册图片</h3>
+          <div class="muted small" id="gal-meta"></div>
+        </div>
+        <button class="a-icon-btn" data-close-modal aria-label="关闭"><svg class="ic"><use href="#ic-x"/></svg></button>
+      </div>
+      <div class="a-modal-body">
+        <div class="a-modal-toolbar">
+          <button class="a-btn subtle sm" id="gal-select-all">全选</button>
+          <button class="a-btn subtle sm" id="gal-select-none">全不选</button>
+          <label class="a-check-inline hidden" id="gal-live-wrap">
+            <input type="checkbox" id="gal-live" checked /> <span>包含实况照片</span>
+          </label>
+          <label class="a-check-inline hidden" id="gal-bgm-wrap">
+            <input type="checkbox" id="gal-bgm" checked /> <span>同时保存背景音乐</span>
+          </label>
+          <span class="muted small tabular" id="gal-summary"></span>
+        </div>
+        <div class="a-gal-grid" id="gal-grid"></div>
+      </div>
+      <div class="a-modal-foot">
+        <button class="a-btn subtle sm a-modal-dir-btn" id="gal-pick-dir" title="临时更改本次保存目录">保存到：<span id="gal-dir-label">默认目录</span></button>
+        <button class="a-btn sm" data-close-modal>取消</button>
+        <button class="a-btn primary sm" id="gal-confirm">下载所选图片</button>
+      </div>
+    </div>
+
+    <!-- 5. Sanitized Diagnostics Report -->
+    <div class="a-modal hidden" id="modal-diag">
+      <div class="a-modal-head">
+        <h3>脱敏诊断报告</h3>
+        <button class="a-icon-btn" data-close-modal aria-label="关闭"><svg class="ic"><use href="#ic-x"/></svg></button>
+      </div>
+      <div class="a-modal-body">
+        <p class="muted small" style="margin-top:0">已自动隐藏 Cookie、Token、代理密码与本地文件路径，可安全复制用于排查问题。</p>
+        <textarea id="diag-text" class="a-diag-box" readonly></textarea>
+      </div>
+      <div class="a-modal-foot">
+        <button class="a-btn sm" data-close-modal>关闭</button>
+        <button class="a-btn primary sm" id="btn-copy-diag">复制到剪贴板</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

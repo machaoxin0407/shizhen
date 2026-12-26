@@ -1,0 +1,25 @@
+name: Windows source checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Show compiler version
+        run: rustc -Vv
+      - name: Run Rust unit tests (no external media engines)
+        run: cargo test --workspace --locked --manifest-path rust/Cargo.toml
+      - name: Check Python test scripts
+        run: python -m compileall -q tests rust/tests
+      - name: Check desktop JavaScript syntax
+        run: node --check rust/apps/shizhen-desktop/ui/app.js
