@@ -888,6 +888,7 @@ pub async fn download_magnet_with_config(
                     percent: pct,
                     bytes: done_b,
                     total: tot_b,
+                    total_estimated: false,
                     speed: smooth_speed,
                     eta,
                     step: if waiting_hashes {

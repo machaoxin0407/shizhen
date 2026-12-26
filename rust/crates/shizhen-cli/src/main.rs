@@ -438,6 +438,7 @@ async fn dispatch(cmd: &str, args: &[String], global: &GlobalOpts) -> CliResult<
                         "percent": (t.percent * 10.0).round() / 10.0,
                         "bytes": t.bytes,
                         "total": t.total,
+                        "totalEstimated": t.total_estimated,
                         "speedBps": t.speed.round() as u64,
                         "etaSec": t.eta,
                         "step": t.step,

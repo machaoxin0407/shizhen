@@ -563,6 +563,8 @@ pub struct Transfer {
     pub percent: f64,
     pub bytes: u64,
     pub total: u64,
+    #[serde(default)]
+    pub total_estimated: bool,
     pub speed: f64,
     pub eta: u64,
     pub step: String,

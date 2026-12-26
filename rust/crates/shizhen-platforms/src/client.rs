@@ -570,7 +570,8 @@ impl ShareClient {
                             0.0
                         },
                         bytes: written,
-                        total: display_total,
+                        total: if display_total >= written { display_total } else { 0 },
+                        total_estimated: total == 0 && display_total >= written,
                         speed,
                         eta,
                         ..Default::default()

@@ -364,7 +364,8 @@ pub fn group_qualities(formats: &[Quality], preferred_pixels: i32) -> QualityGro
             sub_parts.push(q.container.to_ascii_uppercase());
         }
         if q.bytes > 0 {
-            sub_parts.push(display::size(q.bytes as f64));
+            let prefix = if q.estimated { "约 " } else { "" };
+            sub_parts.push(format!("{prefix}{}", display::size(q.bytes as f64)));
         }
         let sub = if sub_parts.is_empty() {
             "自动封装".into()
@@ -549,11 +550,12 @@ pub fn build_task_inspector(job: &Job, live: Option<&Transfer>) -> TaskInspector
     let kind = job.quality.effective_kind();
     let speed = format_speed_split(live.map(|t| t.speed).unwrap_or(0.0));
     let bytes_label = if let Some(t) = live
-        && t.total > 0
+        && t.total > 0 && t.total >= t.bytes
     {
         format!(
-            "{} / {}",
-            display::size(t.bytes as f64),
+            "{} / {}{}",
+            if t.bytes > 0 { display::size(t.bytes as f64) } else { "0 B".into() },
+            if t.total_estimated { "约 " } else { "" },
             display::size(t.total as f64)
         )
     } else if let Some(t) = live.filter(|t| t.bytes > 0) {
@@ -715,6 +717,20 @@ mod tests {
         let mb = format_speed_split(18.4 * 1024.0 * 1024.0);
         assert_eq!(mb.value, "18.4");
         assert_eq!(mb.unit, "MB/s");
+    }
+
+    #[test]
+    fn estimates_are_distinct_from_measured_sizes() {
+        let mut job = sample_job(Phase::Downloading, MediaKind::Video, "Test");
+        job.quality.estimated = true;
+        let group = group_qualities(std::slice::from_ref(&job.quality), 0);
+        assert!(group.videos[0].sub.contains("约 "));
+        let mut t = Transfer { bytes: 1024, total: 2048, total_estimated: true, ..Default::default() };
+        assert_eq!(build_task_inspector(&job, Some(&t)).bytes_label, "1 KB / 约 2 KB");
+        t.total_estimated = false;
+        assert_eq!(build_task_inspector(&job, Some(&t)).bytes_label, "1 KB / 2 KB");
+        t.total = 512;
+        assert_eq!(build_task_inspector(&job, Some(&t)).bytes_label, "1 KB");
     }
 
     #[test]

@@ -1,4 +1,4 @@
-"""End-to-end verification of the packaged Rust portable release (dist/拾帧-rust-v2.2.2)."""
+"""End-to-end verification of the packaged Rust portable release (dist/拾帧-rust-v2.2.3)."""
 from __future__ import annotations
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -92,10 +92,10 @@ def check_browser(rust_exe, rust_dir):
 
 def main():
     dist = ROOT / "dist"
-    rust_dir = dist / "拾帧-rust-v2.2.2"
+    rust_dir = dist / "拾帧-rust-v2.2.3"
     rust_exe = rust_dir / "拾帧.exe"
-    rust_zip = dist / "拾帧-rust-v2.2.2-win-x64.zip"
-    rust_sha = dist / "拾帧-rust-v2.2.2-win-x64.zip.sha256"
+    rust_zip = dist / "拾帧-rust-v2.2.3-win-x64.zip"
+    rust_sha = dist / "拾帧-rust-v2.2.3-win-x64.zip.sha256"
 
     assert rust_exe.is_file(), f"Missing {rust_exe}"
     assert (rust_dir / "shizhen-cli.exe").is_file(), "Missing shizhen-cli.exe"
@@ -130,7 +130,7 @@ def main():
     cs_dir = dist / "拾帧-v2.0.0"
     cs_exe = cs_dir / "拾帧.exe"
     cs_zip = dist / "拾帧-v2.0.0-win-x64.zip"
-    print("\n=== Size Comparison: C# v2.0.0 vs Rust v2.2.2 ===")
+    print("\n=== Size Comparison: C# v2.0.0 vs Rust v2.2.3 ===")
     if cs_exe.is_file():
         print(f"  App Executable : C# {fmt_mb(cs_exe.stat().st_size)}  ->  Rust {fmt_mb(rust_exe.stat().st_size)} (+WebView2Loader.dll {(rust_dir/'WebView2Loader.dll').stat().st_size/1024:.0f} KB)")
     if (cs_dir / "engine").is_dir():
@@ -139,7 +139,7 @@ def main():
         print(f"  Unpacked Total : C# {fmt_mb(dir_size(cs_dir))}  ->  Rust {fmt_mb(dir_size(rust_dir))}")
     if cs_zip.is_file():
         print(f"  Portable ZIP   : C# {fmt_mb(cs_zip.stat().st_size)}  ->  Rust {fmt_mb(rust_zip.stat().st_size)}")
-    print("PASS Packaged Rust v2.2.2 release fully verified!", flush=True)
+    print("PASS Packaged Rust v2.2.3 release fully verified!", flush=True)
 
 
 if __name__ == "__main__":

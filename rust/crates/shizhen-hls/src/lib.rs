@@ -861,8 +861,10 @@ pub async fn fetch_hls_track(
             *received_so_far += block.len() as u64;
             *completed_so_far += 1;
             let speed = *received_so_far as f64 / timer.elapsed().as_secs_f64().max(0.1);
-            let total = if expected_bytes > 0 {
-                (*bytes_so_far).max(expected_bytes)
+            let total = if *completed_so_far == total_pieces {
+                *bytes_so_far
+            } else if expected_bytes > *bytes_so_far {
+                expected_bytes
             } else {
                 0
             };

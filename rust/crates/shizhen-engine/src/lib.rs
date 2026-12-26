@@ -3,6 +3,8 @@ pub mod diagnostics;
 pub mod metadata;
 pub mod problems;
 pub mod process;
+mod progress;
+use progress::ProgressState;
 pub mod state;
 pub mod updater;
 pub mod setup;
@@ -728,7 +730,7 @@ impl VideoEngine {
             "--concurrent-fragments".into(), "3".into(), "--fragment-retries".into(), "5".into(),
             "--abort-on-unavailable-fragments".into(),
             "--progress".into(), "--newline".into(), "--progress-delta".into(), "0.3".into(),
-            "--print".into(), "before_dl:SZNUM|%(requested_formats.:.format_id)j".into(),
+            "--print".into(), "before_dl:SZNUM|%(filesize)j|%(filesize_approx)j|%(requested_formats.:.{format_id,filesize,filesize_approx})j".into(),
             "--progress-template".into(), template.into(),
             "--print".into(), "post_process:SZPOST|%(ext)s".into(),
             "--print".into(), "after_move:SZEND|%(filepath)j".into(),
@@ -781,7 +783,7 @@ impl VideoEngine {
         }
         add_media_address(&mut opts, &target, page_media)?;
 
-        let mut reader = ProgressState::new(job.quality.bytes);
+        let mut reader = ProgressState::new(job.clip.as_ref().is_some_and(|clip| clip.is_valid()));
         let mut cb = |line: &str| {
             if let Some(t) = reader.accept(line) {
                 progress(t);
@@ -840,6 +842,17 @@ impl VideoEngine {
             None => None,
         };
         let total_pieces = v_pieces.len() + a_sel.as_ref().map(|(p, _)| p.len()).unwrap_or(0);
+        // Only sum known byte ranges for the selected clip and both tracks.
+        // A master playlist advertises bandwidth, not a content length.
+        let expected_bytes = v_pieces.iter()
+            .chain(a_sel.iter().flat_map(|(pieces, _)| pieces.iter()))
+            .try_fold(0u64, |sum, piece| {
+                if piece.offset.is_some() && piece.key.is_none() {
+                    sum.checked_add(piece.length as u64)
+                } else {
+                    None
+                }
+            }).unwrap_or(0);
         let mut completed = 0usize;
         let mut bytes = 0u64;
         let mut received = 0u64;
@@ -853,7 +866,7 @@ impl VideoEngine {
             work,
             false,
             total_pieces,
-            job.quality.bytes,
+            expected_bytes,
             &mut completed,
             &mut bytes,
             &mut received,
@@ -873,7 +886,7 @@ impl VideoEngine {
                     work,
                     true,
                     total_pieces,
-                    job.quality.bytes,
+                    expected_bytes,
                     &mut completed,
                     &mut bytes,
                     &mut received,
@@ -1240,105 +1253,6 @@ impl Drop for LoginCopy {
         if let Some(ref p) = self.path {
             let _ = fs::remove_file(p);
         }
-    }
-}
-
-struct ProgressState {
-    expected_size: u64,
-    stream_count: usize,
-    finished: usize,
-    done: u64,
-    last: f64,
-    file_path: String,
-}
-
-impl ProgressState {
-    fn new(expected_size: u64) -> Self {
-        Self {
-            expected_size,
-            stream_count: 1,
-            finished: 0,
-            done: 0,
-            last: 0.0,
-            file_path: String::new(),
-        }
-    }
-
-    fn accept(&mut self, line: &str) -> Option<Transfer> {
-        if let Some(rest) = line.strip_prefix("SZEND|") {
-            if let Ok(path) = serde_json::from_str::<String>(rest) {
-                self.file_path = path;
-            }
-            return None;
-        }
-        if let Some(rest) = line.strip_prefix("SZNUM|") {
-            if let Ok(serde_json::Value::Array(arr)) = serde_json::from_str::<serde_json::Value>(rest) {
-                self.stream_count = arr.len().max(1);
-            }
-            return None;
-        }
-        if line.starts_with("SZPOST|") {
-            return Some(Transfer {
-                percent: 99.0,
-                step: "正在整理文件".into(),
-                ..Default::default()
-            });
-        }
-        let rest = line.strip_prefix("SZ|")?;
-        let p: Vec<&str> = rest.split('|').collect();
-        if p.len() < 9 {
-            return None;
-        }
-        let num = |s: &str| s.parse::<f64>().ok().filter(|n| n.is_finite() && *n > 0.0).unwrap_or(0.0);
-        let size = num(p[1]) as u64;
-        let mut total = num(p[2]) as u64;
-        if total == 0 {
-            total = num(p[3]) as u64;
-        }
-        let speed = num(p[4]);
-        let eta = num(p[5]) as u64;
-        let finished = p[0] == "finished";
-        let fraction = if finished {
-            1.0
-        } else if total > 0 {
-            size as f64 / total as f64
-        } else if num(p[8]) > 0.0 {
-            num(p[7]) / num(p[8])
-        } else {
-            0.0
-        };
-        let bytes = self.done + size;
-        let mut combined = if self.stream_count > 1 { self.expected_size } else { total };
-        if combined == 0 && self.finished + 1 == self.stream_count && total > 0 {
-            combined = total + self.done;
-        }
-        let mut ratio = if combined > 0 && self.stream_count > 1 {
-            bytes as f64 / combined as f64
-        } else {
-            (self.finished as f64 + fraction) / self.stream_count as f64
-        };
-        if finished {
-            self.done = bytes;
-            self.finished += 1;
-            if self.finished >= self.stream_count {
-                ratio = 1.0;
-            }
-        }
-        self.last = (ratio * 100.0).clamp(self.last, 99.0);
-        let step = if self.finished >= self.stream_count {
-            if self.stream_count > 1 { "正在合并音视频" } else { "正在整理文件" }.to_string()
-        } else {
-            String::new()
-        };
-        Some(Transfer {
-            percent: self.last,
-            bytes,
-            total: combined,
-            speed,
-            eta,
-            step,
-            ..Default::default()
-        })
     }
 }
 

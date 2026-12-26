@@ -44,7 +44,7 @@ const window = {
         events["app:update-restarting"]();
         return;
       }
-      if (name === "bootstrap") return { appVersion: "2.2.2", prefs: {}, portableSetup: true };
+      if (name === "bootstrap") return { appVersion: "2.2.3", prefs: {}, portableSetup: true };
       if (name === "setup_engines") return "2026.12.12";
       if (name === "view_inspect_job") return {
         id: "new", phase: "Downloading", percent: 40, speed: { value: "0", unit: "KB/s" },
@@ -72,7 +72,7 @@ const load = new Function("window", "document", "events", "check", "noop", sourc
   handlePasteFromClipboard = noop;
   return (async () => {
     await init();
-    check($("status-version").textContent === "v2.2.2" && !window.updateCalls && !window.page, "offline by default");
+    check($("status-version").textContent === "v2.2.3" && !window.updateCalls && !window.page, "offline by default");
     await events["star-project:click"]();
     check(window.page === "star" && !window.updateCalls, "Star navigates only on request");
     await events["status-version:click"]();
@@ -81,7 +81,7 @@ const load = new Function("window", "document", "events", "check", "noop", sourc
     await events["app-check:click"]();
     check(!$("app-check").disabled && $("app-update-status").textContent === "offline","manual retry");
     window.offline=false;
-    window.release={version:"2.2.2",available:false};
+    window.release={version:"2.2.3",available:false};
     await events["app-check:click"]();
     check($("app-update-status").textContent.includes("最新正式版"),"up to date");
     window.release={version:"2.3.0",available:true,notes:"<b>text</b>",size:4096};
@@ -92,7 +92,7 @@ const load = new Function("window", "document", "events", "check", "noop", sourc
     check(window.updateCalls===4 && !$("app-download").hidden,"deduplicated");
     $("app-auto").checked = true;
     events["app-auto:change"]();
-    await initUpdates("2.2.2");
+    await initUpdates("2.2.3");
     check(window.updateCalls===4 && $("status-version").textContent.includes("2.3.0"),"daily cache");
     startPostActionCountdown("shutdown", 15);
     window.cancelUpgrade = true;
@@ -114,6 +114,19 @@ const load = new Function("window", "document", "events", "check", "noop", sourc
       events.keydown({ key: "v", ctrlKey: true, preventDefault() { intercepted = true; } });
       check(intercepted === !["text", "url"].includes(type), "paste on " + type);
     }
+    const tx = { Bytes: 1024, Total: 2048, TotalEstimated: true };
+    const job = { Phase: "Downloading" };
+    check(buildQueueMetaText(job,tx).includes("已传输 1 KB / 约 2 KB"), "queue estimate");
+    const freshFields = ["insp-live-pct","insp-live-speed","insp-live-bytes","insp-live-eta"];
+    const snapshot = freshFields.map(id=>[$(id).textContent,$(id).innerHTML]);
+    patchInspectorLive(tx);
+    check($("insp-live-bytes").textContent==="1 KB / 约 2 KB", "matching inspector");
+    freshFields.forEach((id,i)=>{ [$(id).textContent,$(id).innerHTML] = snapshot[i]; });
+    check(transferSizeText({ Bytes: 0, Total: 2048 })==="0 B / 2 KB", "measured total");
+    check(transferSizeText({ Bytes: 4096, Total: 2048 })==="4 KB", "stale total");
+    check(transferSizeText({ Bytes: 4096, Total: 0 })==="4 KB", "unknown total");
+    check(fmtSize(10.5 * 1024 * 1024)==="10.5 MB","size precision");
+    print("PASS queue and inspector measured, estimated and unknown sizes");
     const notices = [];
     showToast = (msg) => notices.push(msg);
     window.pending = [];

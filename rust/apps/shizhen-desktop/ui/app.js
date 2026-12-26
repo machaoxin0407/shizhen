@@ -94,7 +94,7 @@ function fmtSize(bytes) {
   const units = ["B", "KB", "MB", "GB", "TB"];
   let v = bytes, i = 0;
   while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
-  return `${v >= 10 || i === 0 ? v.toFixed(0) : v.toFixed(1)} ${units[i]}`;
+  return `${Number(v.toFixed(1))} ${units[i]}`;
 }
 
 function fmtSpeed(bps) {
@@ -1807,7 +1807,7 @@ async function renderInspector() {
               <div class="a-kv-v big" id="insp-live-speed">${esc(vm.speed.value)}<span class="a-kv-unit">${esc(vm.speed.unit)}</span></div>
             </div>
             <div class="a-kv">
-              <div class="a-kv-k">已下载 / 总大小</div>
+              <div class="a-kv-k">已下载 / 传输总量</div>
               <div class="a-kv-v" id="insp-live-bytes">${esc(vm.bytesLabel || vm.fileSizeLabel || "—")}</div>
             </div>
             <div class="a-kv">
@@ -2293,6 +2293,13 @@ async function validateAndStoreInlineClip() {
   }
 }
 
+function transferSizeText(t) {
+  if (!t) return "";
+  const done = fmtSize(t.Bytes);
+  if (!(t.Total > 0) || t.Total < t.Bytes) return done;
+  return (done || "0 B") + " / " + (t.TotalEstimated ? "约 " : "") + fmtSize(t.Total);
+}
+
 function patchInspectorLive(transfer) {
   const pct = $("insp-live-pct");
   const spd = $("insp-live-speed");
@@ -2305,8 +2312,7 @@ function patchInspectorLive(transfer) {
     const [v, u] = text.split(" ");
     spd.innerHTML = `${esc(v || "0")}<span class="a-kv-unit">${esc(u || "KB/s")}</span>`;
   }
-  if (bytes && transfer.Bytes > 0) bytes.textContent = transfer.Total > 0
-    ? `${fmtSize(transfer.Bytes)} / ${fmtSize(transfer.Total)}` : fmtSize(transfer.Bytes);
+  if (bytes) bytes.textContent = transferSizeText(transfer) || "—";
   if (eta) eta.textContent = transfer.Eta > 0 ? fmtEta(transfer.Eta) : "—";
   if (peers && transfer.Peers != null) peers.textContent = `${transfer.Peers} 个节点`;
 }
@@ -2325,8 +2331,8 @@ function buildQueueMetaText(j, p) {
   const parts = [];
   const step = p?.Step ? p.Step.replace("正在下载视频轨", "高速下载中") : phaseText(j.Phase);
   parts.push(step);
-  if (p?.Total > 0) parts.push(`${fmtSize(p.Bytes) || "0 B"} / ${fmtSize(p.Total)}`);
-  else if (p?.Bytes > 0) parts.push(fmtSize(p.Bytes));
+  const sizes = transferSizeText(p);
+  if (sizes) parts.push("已传输 " + sizes);
   if (p?.Speed > 1 && j.Phase === "Downloading") parts.push(fmtSpeed(p.Speed));
   if (p?.Eta > 0 && j.Phase === "Downloading") parts.push(`剩余 ${fmtEta(p.Eta)}`);
   if (p?.Peers != null && j.Phase === "Downloading") parts.push(`${p.Peers} 节点`);
